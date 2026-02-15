@@ -7,14 +7,18 @@ const [
   { SITE_DATA },
   { NOTES },
   { BLOG_POSTS },
-  { markdownToHtml, stripMarkdown }
+  { markdownToHtml, stripMarkdown },
+  { AUTH_CONFIG },
+  { createAuthClient }
 ] = await Promise.all([
   import(withVersion("/config/languages.js")),
   import(withVersion("/config/i18n.js")),
   import(withVersion("/config/site-data.js")),
   import(withVersion("/data/notes.js")),
   import(withVersion("/data/blog-posts.js")),
-  import(withVersion("/scripts/markdown.js"))
+  import(withVersion("/scripts/markdown.js")),
+  import(withVersion("/config/auth.js")),
+  import(withVersion("/scripts/auth-client.js"))
 ]);
 
 const state = {
@@ -23,7 +27,9 @@ const state = {
   blogs: [],
   activeNoteId: null,
   globalQuery: "",
-  noteQuery: ""
+  noteQuery: "",
+  authUser: null,
+  authMessage: ""
 };
 
 const enabledLanguages = LANGUAGE_OPTIONS.filter((item) => item.enabled);
@@ -51,7 +57,27 @@ const els = {
   noteSearchResult: document.querySelector("#note-search-result"),
   noteStructure: document.querySelector("#note-structure"),
   noteToc: document.querySelector("#note-toc"),
-  blogList: document.querySelector("#blog-list")
+  blogList: document.querySelector("#blog-list"),
+  authModal: document.querySelector("#auth-modal"),
+  authOpenButton: document.querySelector("#auth-open-btn"),
+  authCloseButton: document.querySelector("#auth-close-btn"),
+  authLogoutButton: document.querySelector("#auth-logout-btn"),
+  authUser: document.querySelector("#auth-user"),
+  authEmail: document.querySelector("#auth-email"),
+  authPassword: document.querySelector("#auth-password"),
+  authConfirmPassword: document.querySelector("#auth-confirm-password"),
+  authLoginButton: document.querySelector("#auth-login-btn"),
+  authRegisterButton: document.querySelector("#auth-register-btn"),
+  authGoogleButton: document.querySelector("#auth-google-btn"),
+  authGithubButton: document.querySelector("#auth-github-btn"),
+  authAppleButton: document.querySelector("#auth-apple-btn"),
+  authMessage: document.querySelector("#auth-message")
+};
+
+const authRuntime = {
+  enabled: false,
+  client: null,
+  busy: false
 };
 
 function getText(key, vars = {}) {
@@ -89,6 +115,124 @@ function versionedPath(path) {
   if (!path) return path;
   if (/^https?:\/\//i.test(path)) return path;
   return withVersion(path);
+}
+
+function getAuthEmail() {
+  return state.authUser?.email || state.authUser?.providerData?.[0]?.email || "";
+}
+
+function setAuthMessage(message, isError = false) {
+  state.authMessage = message || "";
+  if (!els.authMessage) return;
+  els.authMessage.textContent = state.authMessage;
+  els.authMessage.style.color = isError ? "#bb1654" : "";
+}
+
+function openAuthModal() {
+  if (!els.authModal) return;
+  els.authModal.hidden = false;
+}
+
+function closeAuthModal() {
+  if (!els.authModal) return;
+  els.authModal.hidden = true;
+  if (els.authPassword) els.authPassword.value = "";
+  if (els.authConfirmPassword) els.authConfirmPassword.value = "";
+  setAuthMessage("");
+}
+
+function setAuthBusy(busy) {
+  authRuntime.busy = busy;
+  const buttons = [
+    els.authLoginButton,
+    els.authRegisterButton,
+    els.authGoogleButton,
+    els.authGithubButton,
+    els.authAppleButton
+  ];
+  buttons.forEach((button) => {
+    if (!button) return;
+    button.disabled = busy;
+  });
+}
+
+function renderAuthState() {
+  if (!els.authOpenButton || !els.authLogoutButton || !els.authUser) return;
+
+  if (!authRuntime.enabled) {
+    els.authOpenButton.textContent = getText("authOpen");
+    els.authOpenButton.disabled = true;
+    els.authLogoutButton.hidden = true;
+    els.authUser.textContent = getText("authConfigMissing");
+    return;
+  }
+
+  const signedIn = Boolean(state.authUser);
+  const email = getAuthEmail();
+  els.authOpenButton.disabled = false;
+  els.authOpenButton.hidden = signedIn;
+  els.authLogoutButton.hidden = !signedIn;
+  els.authOpenButton.textContent = getText("authOpen");
+  els.authLogoutButton.textContent = getText("authLogout");
+  els.authUser.textContent = signedIn
+    ? getText("authSignedInAs", { email: email || "user" })
+    : getText("authSignedOut");
+}
+
+function applyAuthI18n() {
+  if (els.authOpenButton) els.authOpenButton.textContent = getText("authOpen");
+  if (els.authLogoutButton) els.authLogoutButton.textContent = getText("authLogout");
+  if (els.authLoginButton) els.authLoginButton.textContent = getText("authLogin");
+  if (els.authRegisterButton) els.authRegisterButton.textContent = getText("authRegister");
+  if (els.authGoogleButton) els.authGoogleButton.textContent = getText("authGoogle");
+  if (els.authGithubButton) els.authGithubButton.textContent = getText("authGithub");
+  if (els.authAppleButton) els.authAppleButton.textContent = getText("authApple");
+  if (els.authEmail) els.authEmail.placeholder = getText("authEmailPlaceholder");
+  if (els.authPassword) els.authPassword.placeholder = getText("authPasswordPlaceholder");
+  if (els.authConfirmPassword) els.authConfirmPassword.placeholder = getText("authConfirmPasswordPlaceholder");
+  if (els.authGoogleButton) els.authGoogleButton.hidden = !AUTH_CONFIG.providers?.google;
+  if (els.authGithubButton) els.authGithubButton.hidden = !AUTH_CONFIG.providers?.github;
+  if (els.authAppleButton) els.authAppleButton.hidden = !AUTH_CONFIG.providers?.apple;
+}
+
+async function runAuthAction(action, fallbackErrorText) {
+  if (!authRuntime.client || authRuntime.busy) return;
+
+  try {
+    setAuthBusy(true);
+    await action();
+    setAuthMessage(getText("authActionSuccess"));
+    return true;
+  } catch (error) {
+    console.error(error);
+    setAuthMessage(error?.message || fallbackErrorText || getText("authActionFailed"), true);
+    return false;
+  } finally {
+    setAuthBusy(false);
+  }
+}
+
+async function initAuth() {
+  if (!AUTH_CONFIG.enabled) {
+    authRuntime.enabled = false;
+    renderAuthState();
+    return;
+  }
+
+  try {
+    authRuntime.client = await createAuthClient(AUTH_CONFIG);
+    authRuntime.enabled = true;
+
+    authRuntime.client.onAuthStateChange((user) => {
+      state.authUser = user || null;
+      renderAuthState();
+    });
+  } catch (error) {
+    console.error(error);
+    authRuntime.enabled = false;
+  }
+
+  renderAuthState();
 }
 
 function createSakuraPetal() {
@@ -149,6 +293,8 @@ function applyI18n() {
   els.globalSearchInput.placeholder = getText("searchAllPlaceholder");
   els.noteSearchInput.placeholder = getText("searchInNotePlaceholder");
   els.introText.textContent = getLocalizedValue(SITE_DATA.profile.intro);
+  applyAuthI18n();
+  renderAuthState();
 
   if (!state.activeNoteId) {
     els.noteTitle.textContent = getText("noteEmpty");
@@ -580,6 +726,92 @@ function bindEvents() {
       await renderActiveNote();
     }
   });
+
+  els.authOpenButton.addEventListener("click", () => {
+    if (!authRuntime.enabled) {
+      setAuthMessage(getText("authConfigMissing"), true);
+      return;
+    }
+    openAuthModal();
+  });
+
+  els.authCloseButton.addEventListener("click", closeAuthModal);
+
+  els.authModal.addEventListener("click", (event) => {
+    if (event.target === els.authModal) {
+      closeAuthModal();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !els.authModal.hidden) {
+      closeAuthModal();
+    }
+  });
+
+  els.authLoginButton.addEventListener("click", async () => {
+    const email = (els.authEmail.value || "").trim();
+    const password = els.authPassword.value || "";
+    if (!email || !password) {
+      setAuthMessage(getText("authEmailRequired"), true);
+      return;
+    }
+
+    const ok = await runAuthAction(
+      () => authRuntime.client.login(email, password),
+      getText("authActionFailed")
+    );
+    if (ok) closeAuthModal();
+  });
+
+  els.authRegisterButton.addEventListener("click", async () => {
+    const email = (els.authEmail.value || "").trim();
+    const password = els.authPassword.value || "";
+    const confirmPassword = els.authConfirmPassword.value || "";
+
+    if (!email || !password) {
+      setAuthMessage(getText("authEmailRequired"), true);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setAuthMessage(getText("authPasswordMismatch"), true);
+      return;
+    }
+
+    const ok = await runAuthAction(
+      () => authRuntime.client.register(email, password),
+      getText("authActionFailed")
+    );
+    if (ok) closeAuthModal();
+  });
+
+  els.authGoogleButton.addEventListener("click", async () => {
+    const ok = await runAuthAction(
+      () => authRuntime.client.loginWithProvider("google"),
+      getText("authActionFailed")
+    );
+    if (ok) closeAuthModal();
+  });
+
+  els.authGithubButton.addEventListener("click", async () => {
+    const ok = await runAuthAction(
+      () => authRuntime.client.loginWithProvider("github"),
+      getText("authActionFailed")
+    );
+    if (ok) closeAuthModal();
+  });
+
+  els.authAppleButton.addEventListener("click", async () => {
+    const ok = await runAuthAction(
+      () => authRuntime.client.loginWithProvider("apple"),
+      getText("authActionFailed")
+    );
+    if (ok) closeAuthModal();
+  });
+
+  els.authLogoutButton.addEventListener("click", async () => {
+    await runAuthAction(() => authRuntime.client.logout(), getText("authActionFailed"));
+  });
 }
 
 function initializeLocale() {
@@ -609,6 +841,7 @@ async function init() {
   setProfile();
   bindEvents();
   startSakura();
+  await initAuth();
 
   await reloadLocalizedContent();
   await refreshAllViews();

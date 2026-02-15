@@ -112,6 +112,9 @@ main {
 .top-actions {
   display: flex;
   align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .language-switcher {
@@ -119,6 +122,18 @@ main {
   gap: 0.4rem;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+.auth-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.auth-user {
+  margin-right: 0.1rem;
 }
 
 .lang-btn,
@@ -637,6 +652,74 @@ mark {
   margin: 0 0 0.7rem;
 }
 
+.auth-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(53, 22, 38, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.auth-dialog {
+  width: min(520px, calc(100vw - 2rem));
+}
+
+.auth-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.auth-dialog-head h3 {
+  margin: 0;
+}
+
+.auth-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0;
+}
+
+.auth-form {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.auth-form input {
+  width: 100%;
+  border: 1px solid rgba(237, 88, 158, 0.35);
+  border-radius: 12px;
+  padding: 0.56rem 0.75rem;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  font: inherit;
+}
+
+.auth-actions,
+.auth-provider-actions {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 0.7rem;
+}
+
+.auth-divider {
+  text-align: center;
+  margin: 0.75rem 0 0.2rem;
+}
+
+.auth-message {
+  min-height: 1.2rem;
+  margin: 0.7rem 0 0;
+}
+
 .site-footer {
   margin-top: auto;
   margin-bottom: 0.2rem;
@@ -683,6 +766,15 @@ mark {
     justify-content: flex-start;
   }
 
+  .top-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .auth-controls {
+    justify-content: flex-start;
+  }
+
   .note-viewer-head {
     align-items: stretch;
   }
@@ -694,5 +786,10 @@ mark {
 
   .notes-side {
     position: static;
+  }
+
+  .auth-actions,
+  .auth-provider-actions {
+    grid-template-columns: 1fr;
   }
 }

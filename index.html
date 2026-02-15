@@ -15,9 +15,9 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github.min.css"
     />
     <script>
-      window.__APP_VERSION = "20260214-1";
+      window.__APP_VERSION = "20260215-1";
     </script>
-    <link rel="stylesheet" href="/styles/main.css?v=20260214-1" />
+    <link rel="stylesheet" href="/styles/main.css?v=20260215-1" />
     <script>
       window.MathJax = {
         tex: {
@@ -43,6 +43,11 @@
         </div>
         <div class="top-actions">
           <div class="language-switcher" id="language-switcher"></div>
+          <div class="auth-controls" id="auth-controls">
+            <span id="auth-user" class="small auth-user"></span>
+            <button id="auth-open-btn" class="tap-bounce" type="button"></button>
+            <button id="auth-logout-btn" class="tap-bounce" type="button" hidden></button>
+          </div>
         </div>
       </header>
 
@@ -140,6 +145,31 @@
       </footer>
     </div>
 
-    <script type="module" src="/scripts/app.js?v=20260214-1"></script>
+    <div id="auth-modal" class="auth-modal" hidden>
+      <div class="auth-dialog card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <div class="auth-dialog-head">
+          <h3 id="auth-title" data-i18n="authDialogTitle"></h3>
+          <button id="auth-close-btn" class="tap-bounce auth-close" type="button">×</button>
+        </div>
+        <div class="auth-form">
+          <input id="auth-email" type="email" autocomplete="email" />
+          <input id="auth-password" type="password" autocomplete="current-password" />
+          <input id="auth-confirm-password" type="password" autocomplete="new-password" />
+        </div>
+        <div class="auth-actions">
+          <button id="auth-login-btn" class="tap-bounce" type="button"></button>
+          <button id="auth-register-btn" class="tap-bounce" type="button"></button>
+        </div>
+        <p class="small auth-divider" data-i18n="authOr"></p>
+        <div class="auth-provider-actions">
+          <button id="auth-google-btn" class="tap-bounce" type="button"></button>
+          <button id="auth-github-btn" class="tap-bounce" type="button"></button>
+          <button id="auth-apple-btn" class="tap-bounce" type="button"></button>
+        </div>
+        <p id="auth-message" class="small auth-message"></p>
+      </div>
+    </div>
+
+    <script type="module" src="/scripts/app.js?v=20260215-1"></script>
   </body>
 </html>
