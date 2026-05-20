@@ -736,4 +736,262 @@ Problem definition - Data collection - Data cleaning - Feature engineering - Dat
         - So \(\alpha_t\) is error increase cost per one removed leaf
         - If chosen $\alpha$ is below this threshold, penalty is weak and keeping subtree is better
 
-# To be updated...
+# Mathematics
+### 1. Law of Large Numbers (LLN)
+- The law of large numbers says that in **independent repeated experiments**, as the number of trials becomes large enough, the observed **frequency** of an event approaches its theoretical **probability**, and the **sample mean** approaches the true **expected value**.
+- Weak LLN: for an **iid** sequence, the sample mean converges in probability to the expectation. The probability of a large deviation goes to almost zero, although not every sample path must converge.
+- Strong LLN: the sample mean converges almost surely to the expectation.
+- Bernoulli LLN: the weak LLN holds for 0-1 Bernoulli variables.
+- Chebyshev LLN: under iid assumptions, if expectation and variance exist, the LLN holds.
+- Khinchin LLN: under iid assumptions, existence of expectation is enough for the LLN.
+- Kolmogorov strong LLN: for independent variables, if mean and variance conditions are satisfied, the strong LLN holds.
+
+### Central Limit Theorem
+- Under iid assumptions, when sample size is large enough, the mean of random variables is approximately normally distributed regardless of the original single-variable distribution.
+- Chebyshev's inequality explains how variance controls the probability that a distribution deviates from its mean.
+- Basic CLT assumptions: iid, finite mean, finite variance.
+- More general CLT versions require independence and higher-order moment conditions, such as controlled fourth moment / kurtosis, so the tail is not too heavy and extreme values do not dominate.
+
+### Maximum Likelihood Estimation (MLE)
+- MLE infers population distribution parameters from samples. The core idea is to find parameters that maximize the likelihood of observing the current sample under the model.
+- Equivalently, it finds parameters that make the model distribution closest to the empirical data distribution.
+- MLE may not exist and may not be unique.
+- MLE can be viewed as minimizing KL divergence. By the LLN, MLE can converge to the true distribution parameters with large samples.
+
+### Relative Entropy and KL Divergence
+- Relative entropy / KL divergence measures the information loss when using distribution \(Q\) to approximate the true distribution \(P\).
+
+### Confidence Interval
+- A confidence interval is an interval estimate for an unknown parameter of the population distribution that generated the sample.
+- Common wrong definition: "the parameter has a 95% probability of falling in this interval."
+- Why wrong: in frequentist statistics, once a specific interval is constructed, it either contains the parameter or it does not; probability does not apply to that fixed interval.
+- Correct definition: if we repeat sampling infinitely many times and construct intervals using the same method, 95% of those intervals contain the unknown parameter.
+
+### Taylor Expansion
+- Taylor expansion approximates a function near a point using a polynomial. It uses derivative information at that point to build a local approximation.
+- First-order Taylor expansion:
+    $$f(x) \approx f(a) + f'(a)(x-a)$$
+    This is the tangent-line approximation. At \(a\), the tangent and original function have the same value.
+- Second-order Taylor expansion:
+    $$ f(x) \approx f(a)+ f'(a)(x-a)+ \frac{f''(a)}{2!}(x-a)^2$$
+    The second-order term adds curvature information.
+- \(n\)-th order Taylor expansion:
+    $$f(x)=f(a)+ f'(a)(x-a)+ \frac{f''(a)}{2!}(x-a)^2+ \cdots+ \frac{f^{(n)}(a)}{n!}(x-a)^n+ R_n(x)$$
+- Lagrange remainder:
+    $$R_n(x)=\frac{f^{(n+1)}(\xi)}{(n+1)!}(x-a)^{n+1},\quad \xi \in (a,x)$$
+- Common Maclaurin expansions:
+    $$e^x=\sum_{n=0}^{\infty}\frac{x^n}{n!}$$
+    $$\sin x=x-\frac{x^3}{3!}+\frac{x^5}{5!}-\cdots$$
+    $$\cos x=1-\frac{x^2}{2!}+\frac{x^4}{4!}-\cdots$$
+    $$\ln(1+x)=x-\frac{x^2}{2}+\frac{x^3}{3}-\cdots\quad (|x|<1)$$
+- Taylor expansion is the theoretical basis of gradient descent:
+    $$L(\theta+\Delta)\approx L(\theta)+\nabla L(\theta)^T\Delta,\quad \Delta=-\eta\nabla L$$
+
+### Newton's Method
+- Newton's method uses first and second derivative information to iteratively approach an optimum. Compared with gradient descent, it uses curvature and can converge faster near the optimum.
+
+### Hessian Matrix
+- The Hessian matrix contains all second-order partial derivatives. It describes local curvature and appears in Newton's method and second-order optimization.
+
+### Chi-Square Test
+- A chi-square test is used to judge whether two categorical variables are associated.
+
+# SVM (Support Vector Machine)
+### Introduction
+- SVM searches for a separating hyperplane that maximizes the margin between classes.
+- The samples closest to the decision boundary are called support vectors. They determine the final boundary.
+- A larger margin usually implies better generalization.
+
+### Hard-Margin SVM (Linearly Separable)
+- Used when the data are perfectly linearly separable.
+- Objective:
+    $$\min_{w,b}\frac{1}{2}\|w\|^2$$
+    subject to:
+    $$y_i(w^Tx_i+b)\ge 1$$
+- The margin width is \(\frac{2}{\|w\|}\), so minimizing \(\|w\|^2\) maximizes the margin.
+
+### Soft-Margin SVM (Not Perfectly Separable)
+- Introduces slack variables \(\xi_i\) to allow some violations.
+- Objective:
+    $$\min_{w,b,\xi}\frac{1}{2}\|w\|^2+C\sum_i\xi_i$$
+- \(C\) controls the tradeoff between margin size and classification violations.
+- Larger \(C\): stricter penalty, less tolerance for misclassification, higher overfitting risk.
+- Smaller \(C\): more tolerance, wider margin, stronger regularization.
+
+### Kernel Function
+- Kernel functions map data into a higher-dimensional space without explicitly constructing the transformed feature space.
+- Common kernels: linear kernel, polynomial kernel, RBF kernel.
+- RBF can model nonlinear boundaries, but it is sensitive to hyperparameters.
+
+# Linear Models
+### OLS Linear Regression
+- OLS minimizes the sum of squared residuals:
+    $$\min_\beta \sum_{i=1}^{n}(y_i-\hat y_i)^2$$
+- In matrix form:
+    $$\hat\beta=(X^TX)^{-1}X^Ty$$
+- OLS assumes approximate linear relationship, independent errors, constant variance, and low multicollinearity.
+
+### Lasso Regression (L1 Regularization)
+- Lasso adds an L1 penalty:
+    $$\min_\beta \sum_i(y_i-\hat y_i)^2+\lambda\sum_j|\beta_j|$$
+- L1 can shrink some coefficients exactly to zero, so it can perform feature selection.
+
+### Ridge Regression (L2 Regularization)
+- Ridge adds an L2 penalty:
+    $$\min_\beta \sum_i(y_i-\hat y_i)^2+\lambda\sum_j\beta_j^2$$
+- L2 usually does not make coefficients exactly zero, but it stabilizes estimates under multicollinearity.
+
+### Elastic Net
+- Elastic Net combines L1 and L2:
+    $$\lambda\left(\alpha\sum_j|\beta_j|+(1-\alpha)\sum_j\beta_j^2\right)$$
+- It is useful when features are correlated and we still want some feature selection behavior.
+
+### Logistic Regression
+- Logistic regression models binary classification probability:
+    $$p(y=1|x)=\sigma(w^Tx+b)=\frac{1}{1+e^{-(w^Tx+b)}}$$
+- It optimizes log loss / cross entropy.
+- The output is a probability, and a threshold converts it into a class label.
+
+### Softmax Regression
+- Softmax regression generalizes logistic regression to multi-class classification:
+    $$p(y=k|x)=\frac{e^{z_k}}{\sum_j e^{z_j}}$$
+- It uses multi-class cross entropy as the objective.
+
+# Ensemble Learning
+### 1. Core Idea
+- Ensemble learning combines multiple weak models into a stronger model to reduce variance and/or bias and improve generalization.
+- The two major ideas are Bagging and Boosting.
+
+### 2. Bagging
+- Bagging uses bootstrap sampling on the training set.
+- Multiple models are trained in parallel, often using unpruned decision trees.
+- Classification uses voting; regression uses averaging.
+- Bootstrap sampling means sampling with replacement from the original dataset. Samples not selected are out-of-bag (OOB) samples.
+- Bagging mainly reduces variance. If base learners have variance \(\sigma^2\) and pairwise correlation \(\rho\), then:
+    $$\mathrm{Var}\big(\hat f_{\text{bag}}(x)\big)=\sigma^2\left(\rho+\frac{1-\rho}{B}\right)$$
+- This shows why reducing correlation among base learners is important.
+- OOB ratio is approximately 36.8%, because:
+    $$\left(1-\frac{1}{n}\right)^n\to e^{-1}$$
+
+### 3. Boosting
+- Boosting trains weak learners sequentially. Later learners correct earlier learners' mistakes.
+- In essence, boosting performs gradient descent in function space.
+- Bagging mainly reduces variance; Boosting mainly reduces bias.
+
+### 4. Bagging vs Boosting
+| Dimension | Bagging | Boosting |
+|----------|---------|----------|
+| Core idea | Train models independently and average | Train sequentially, each model fixes previous errors |
+| Training | Parallel | Sequential |
+| Data handling | Bootstrap sampling | Change sample weights / fit residuals |
+| Sample weights | Same | Different |
+| Model relationship | Independent | Strongly dependent |
+| Main goal | Reduce variance | Reduce bias |
+| Overfitting | Less likely | Easier, needs regularization |
+| Noise resistance | Strong | Weak, especially AdaBoost |
+| Typical algorithms | Random Forest | AdaBoost / GBDT / XGBoost / LightGBM |
+
+- Sparse data often favors Boosting because useful features are rare; random feature subsampling in Bagging may miss them, while Boosting repeatedly strengthens useful signals.
+
+### 5. Random Forest
+- Workflow:
+    - Bootstrap sample the data.
+    - Randomly select feature subsets at each split to reduce correlation among trees.
+    - Build many trees and aggregate by voting or averaging.
+- Advantages:
+    - Hard to overfit.
+    - No feature standardization required.
+    - Handles nonlinear relationships.
+    - Robust to noise.
+    - Can estimate feature importance.
+    - Parallelizable.
+- Disadvantages:
+    - Lower interpretability.
+    - Larger model and slower inference.
+    - Often weaker than Boosting on extremely sparse data.
+
+### 6. AdaBoost
+- AdaBoost increases the weights of samples misclassified by previous learners, producing a strong classifier from weak classifiers.
+- Classification workflow:
+    - Initialize sample weights \(w_i^{(1)}=\frac{1}{n}\).
+    - Train a weak classifier under current weights.
+    - Compute weighted error \(\varepsilon_t\).
+    - Compute learner weight:
+        $$\alpha_t=\frac{1}{2}\ln\left(\frac{1-\varepsilon_t}{\varepsilon_t}\right)$$
+    - Update sample weights:
+        $$w_i^{(t+1)}=w_i^{(t)}\exp(-\alpha_t y_i h_t(x_i))$$
+    - Normalize weights.
+    - Final classifier:
+        $$F(x)=\sum_{t=1}^{T}\alpha_t h_t(x)$$
+- Regression version normalizes absolute errors, computes weighted error, and updates sample weights based on model error.
+- AdaBoost is interpretable through learner weights and errors, but it is very sensitive to noise.
+
+### 7. GBDT
+- GBDT optimizes the overall model through gradient descent. Each round fits the **negative gradient / residual** of the current model.
+- The weak learner learns the direction in which current predictions should be corrected.
+- All weak learners are added together to form the final strong learner.
+- Binary classification:
+    - Initialize \(F_0(x)=\log\frac{p}{1-p}\).
+    - Use log loss:
+        $$\mathcal L=-[y\log p+(1-y)\log(1-p)]$$
+    - Residual / negative gradient:
+        $$r_i=y_i-p_i$$
+    - Train CART regression trees to fit residuals and update:
+        $$F_t(x)=F_{t-1}(x)+\eta f_t(x)$$
+- Regression:
+    - Initialize \(F_0(x)=\bar y\).
+    - For MSE, residual is \(r_i=y_i-F_{t-1}(x_i)\).
+    - Each tree fits residuals; leaf outputs are usually residual means.
+- GBDT uses regression trees because gradients / residuals are continuous values.
+- Advantages:
+    - Strong nonlinear fitting ability.
+    - Supports multiple loss functions.
+    - No feature standardization required.
+    - Tree splits are robust to monotonic scaling and many outliers.
+- Disadvantages:
+    - Serial training is slow.
+    - Sensitive to hyperparameters.
+    - Can overfit because each tree fits previous mistakes and may amplify noise.
+
+### 8. XGBoost
+- XGBoost is still a boosting tree model, but it adds regularization to the objective:
+    $$Obj=\sum_i\mathcal L(y_i,\hat y_i)+\sum_k\Omega(f_k)$$
+    $$\Omega(f)=\gamma T+\frac{1}{2}\lambda\sum_j w_j^2$$
+- \(T\): number of leaves.
+- \(\gamma\): cost of adding a leaf.
+- \(w_j\): output value of leaf \(j\).
+- \(\lambda\): L2 regularization on leaf weights.
+- XGBoost uses second-order Taylor expansion:
+    $$g_i=\frac{\partial l(y_i,\hat y)}{\partial \hat y},\quad h_i=\frac{\partial^2 l(y_i,\hat y)}{\partial \hat y^2}$$
+- For a leaf \(j\):
+    $$G_j=\sum_{i\in I_j}g_i,\quad H_j=\sum_{i\in I_j}h_i$$
+    $$w_j^*=-\frac{G_j}{H_j+\lambda}$$
+- The split gain is:
+    $$Gain=\frac{1}{2}\left(\frac{G_L^2}{H_L+\lambda}+\frac{G_R^2}{H_R+\lambda}-\frac{G^2}{H+\lambda}\right)-\gamma$$
+- Advantages over traditional GBDT:
+    - Uses second-order gradients.
+    - Adds regularization.
+    - Learns optimal leaf weights.
+    - Supports parallel split calculation.
+    - Handles missing values by learning default directions.
+
+### 9. LightGBM
+- LightGBM is a GBDT framework with CART as base learner. It is faster mainly because of:
+- **EFB (Exclusive Feature Bundling)**:
+    - Bundles mutually exclusive sparse one-hot features to reduce feature dimension and memory usage.
+- **GOSS (Gradient-based One-Side Sampling)**:
+    - Keeps large-gradient samples and samples part of small-gradient samples with reweighting.
+    - Speeds training but can overfit noisy high-gradient samples.
+- **Leaf-wise growth**:
+    - Splits the leaf with maximum gain each time, rather than splitting level by level.
+    - It can reduce loss faster but is more prone to overfitting, so depth and leaf-size constraints are important.
+- **Histogram algorithm**:
+    - Buckets continuous values into bins and computes gradient statistics by bin.
+    - Faster and memory-efficient, but extreme distributions may lose some detail.
+
+### 10. CatBoost
+- CatBoost is a GBDT framework designed to handle categorical features well.
+- It uses ordered boosting and target encoding with historical / ordered statistics to avoid label leakage.
+- Prediction shift means the training-time and prediction-time distributions differ because training features or gradients carry label information.
+- CatBoost reduces prediction shift by computing category encodings from earlier samples in a random order; for sample \(i\), only labels from samples before \(i\) are used.
+- K-fold target encoding can also reduce leakage, but CatBoost makes this idea part of the algorithm.
