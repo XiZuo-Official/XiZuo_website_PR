@@ -7,22 +7,18 @@ const [
   { SITE_DATA },
   { NOTES },
   { BLOG_POSTS },
-  { FORTUNE_POOL, LUCKY_COLORS, LUCKY_TIMES },
   { markdownToHtml, stripMarkdown },
   { AUTH_CONFIG },
-  { createAuthClient },
-  { createFirestoreClient }
+  { createAuthClient }
 ] = await Promise.all([
   import(withVersion("/config/languages.js")),
   import(withVersion("/config/i18n.js")),
   import(withVersion("/config/site-data.js")),
   import(withVersion("/data/notes.js")),
   import(withVersion("/data/blog-posts.js")),
-  import(withVersion("/data/fortunes.js")),
   import(withVersion("/scripts/markdown.js")),
   import(withVersion("/config/auth.js")),
-  import(withVersion("/scripts/auth-client.js")),
-  import(withVersion("/scripts/firestore-client.js"))
+  import(withVersion("/scripts/auth-client.js"))
 ]);
 
 const state = {
@@ -34,10 +30,6 @@ const state = {
   noteQuery: "",
   authUser: null,
   authMessage: "",
-  fortuneResult: null,
-  fortuneDrawnSession: false,
-  fortuneHistory: [],
-  profile: null,
   financePeriodsData: [],
   financePage: 1,
   financeTotalPages: 1,
@@ -88,73 +80,16 @@ const els = {
   authAppleButton: document.querySelector("#auth-apple-btn"),
   authMessage: document.querySelector("#auth-message"),
   authLocaleSwitcher: document.querySelector("#auth-locale-switcher"),
-  fortuneGuestGate: document.querySelector("#fortune-guest-gate"),
-  fortuneMemberPanel: document.querySelector("#fortune-member-panel"),
-  fortuneLoginButton: document.querySelector("#fortune-login-btn"),
-  fortuneDrawButton: document.querySelector("#fortune-draw-btn"),
-  fortuneDate: document.querySelector("#fortune-date"),
-  fortuneDrawHint: document.querySelector("#fortune-draw-hint"),
-  fortuneResultBody: document.querySelector("#fortune-result-body"),
-  fortuneName: document.querySelector("#fortune-name"),
-  fortuneOverall: document.querySelector("#fortune-overall"),
-  fortuneLove: document.querySelector("#fortune-love"),
-  fortuneCareer: document.querySelector("#fortune-career"),
-  fortuneWealth: document.querySelector("#fortune-wealth"),
-  fortuneHealth: document.querySelector("#fortune-health"),
-  fortuneColor: document.querySelector("#fortune-color"),
-  fortuneTime: document.querySelector("#fortune-time"),
-  fortuneHistoryList: document.querySelector("#fortune-history-list"),
   financeGuestGate: document.querySelector("#finance-guest-gate"),
-  financeNonVipGate: document.querySelector("#finance-nonvip-gate"),
   financeMemberPanel: document.querySelector("#finance-member-panel"),
   financeLoginButton: document.querySelector("#finance-login-btn"),
-  financeGoShopButton: document.querySelector("#finance-go-shop-btn"),
   financeTypeSelect: document.querySelector("#finance-type-select"),
   financeCalcButton: document.querySelector("#finance-calc-btn"),
   financeInputs: document.querySelector("#finance-inputs"),
   financeAccessMessage: document.querySelector("#finance-access-message"),
   financeFormula: document.querySelector("#finance-formula"),
   financeResult: document.querySelector("#finance-result"),
-  financePeriods: document.querySelector("#finance-periods"),
-  shopGuestGate: document.querySelector("#shop-guest-gate"),
-  shopMemberPanel: document.querySelector("#shop-member-panel"),
-  shopLoginButton: document.querySelector("#shop-login-btn"),
-  shopCoins: document.querySelector("#shop-coins"),
-  shopRenameCards: document.querySelector("#shop-rename-cards"),
-  shopBeautyCards: document.querySelector("#shop-beauty-cards"),
-  shopBuyRenameButton: document.querySelector("#shop-buy-rename-btn"),
-  shopBuyBeautyButton: document.querySelector("#shop-buy-beauty-btn"),
-  shopBuyVipDayButton: document.querySelector("#shop-buy-vip-day-btn"),
-  shopMessage: document.querySelector("#shop-message"),
-  shopRedeemInput: document.querySelector("#shop-redeem-input"),
-  shopRedeemButton: document.querySelector("#shop-redeem-btn"),
-  shopRedeemMessage: document.querySelector("#shop-redeem-message"),
-  profileGuestGate: document.querySelector("#profile-guest-gate"),
-  profileMemberPanel: document.querySelector("#profile-member-panel"),
-  profileLoginButton: document.querySelector("#profile-login-btn"),
-  profileEmail: document.querySelector("#profile-email"),
-  profileNickname: document.querySelector("#profile-nickname"),
-  profileAvatar: document.querySelector("#profile-avatar"),
-  profileUid: document.querySelector("#profile-uid"),
-  profileCoins: document.querySelector("#profile-coins"),
-  profileVipStatus: document.querySelector("#profile-vip-status"),
-  profileVipExpire: document.querySelector("#profile-vip-expire"),
-  profileRank: document.querySelector("#profile-rank"),
-  profileExp: document.querySelector("#profile-exp"),
-  profileExpFill: document.querySelector("#profile-exp-fill"),
-  profileExpProgress: document.querySelector("#profile-exp-progress"),
-  profileTitleList: document.querySelector("#profile-title-list"),
-  profileCheckinStatus: document.querySelector("#profile-checkin-status"),
-  profileCheckinButton: document.querySelector("#profile-checkin-btn"),
-  profileCheckinFx: document.querySelector("#profile-checkin-fx"),
-  profileRenameCards: document.querySelector("#profile-rename-cards"),
-  profileBeautyCards: document.querySelector("#profile-beauty-cards"),
-  profileNicknameInput: document.querySelector("#profile-nickname-input"),
-  profileNicknameButton: document.querySelector("#profile-nickname-btn"),
-  profileNicknameMessage: document.querySelector("#profile-nickname-message"),
-  profileAvatarFile: document.querySelector("#profile-avatar-file"),
-  profileAvatarFileButton: document.querySelector("#profile-avatar-file-btn"),
-  profileAvatarMessage: document.querySelector("#profile-avatar-message")
+  financePeriods: document.querySelector("#finance-periods")
 };
 
 const authRuntime = {
@@ -164,32 +99,8 @@ const authRuntime = {
   closeOnSuccess: false
 };
 
-const firestoreRuntime = {
-  enabled: false,
-  client: null
-};
-
-const FORTUNE_COST = 2;
-const STARTER_COINS = 500;
-const DAILY_SIGNIN_COINS = 5;
-const RENAME_CARD_PRICE = 50;
-const BEAUTY_CARD_PRICE = 100;
-const VIP_DAY_PRICE = 50;
-const VIP_DAY_MS = 24 * 60 * 60 * 1000;
-const VIP_MONTH_DAYS = 30;
-const VIP_YEAR_DAYS = 365;
 const FINANCE_PAGE_SIZE = 20;
 const FINANCE_MAX_PERIODS = 10000;
-const TITLE_LEVELS = [
-  { name: "小布丁", threshold: 50 },
-  { name: "绿豆糕", threshold: 150 },
-  { name: "美式派", threshold: 300 },
-  { name: "泡芙", threshold: 500 },
-  { name: "千层酥", threshold: 1000 },
-  { name: "鲜果挞", threshold: 2000 },
-  { name: "马卡龙", threshold: 5000 },
-  { name: "提拉米苏", threshold: 10000 }
-];
 
 function getText(key, vars = {}) {
   const current = TEXTS[state.locale] || TEXTS[DEFAULT_LOCALE];
@@ -232,308 +143,10 @@ function getAuthEmail() {
   return state.authUser?.email || state.authUser?.providerData?.[0]?.email || "";
 }
 
-function getTodayKey() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function getProfileStorageKey(uid) {
-  return `profile-stats:${String(uid || "").trim()}`;
-}
-
-function createDefaultProfile() {
-  return {
-    coins: STARTER_COINS,
-    exp: 0,
-    lastCheckinDate: "",
-    lastFortunePaidDate: "",
-    vipUntil: 0,
-    redeemedCodes: [],
-    nickname: "",
-    avatarUrl: "",
-    renameCards: 0,
-    beautyCards: 0
-  };
-}
-
-function normalizeProfile(raw) {
-  const base = createDefaultProfile();
-  if (!raw || typeof raw !== "object") return base;
-  return {
-    coins: Number.isFinite(raw.coins) ? Math.max(0, Math.floor(raw.coins)) : base.coins,
-    exp: Number.isFinite(raw.exp) ? Math.max(0, Math.floor(raw.exp)) : base.exp,
-    lastCheckinDate: typeof raw.lastCheckinDate === "string" ? raw.lastCheckinDate : "",
-    lastFortunePaidDate: typeof raw.lastFortunePaidDate === "string" ? raw.lastFortunePaidDate : "",
-    vipUntil: Number.isFinite(raw.vipUntil) ? Math.max(0, raw.vipUntil) : 0,
-    redeemedCodes: Array.isArray(raw.redeemedCodes)
-      ? raw.redeemedCodes.map((item) => String(item || "").trim().toUpperCase()).filter(Boolean)
-      : [],
-    nickname: typeof raw.nickname === "string" ? raw.nickname.trim().slice(0, 32) : "",
-    avatarUrl: typeof raw.avatarUrl === "string" ? raw.avatarUrl.trim().slice(0, 512) : "",
-    renameCards: Number.isFinite(raw.renameCards) ? Math.max(0, Math.floor(raw.renameCards)) : 0,
-    beautyCards: Number.isFinite(raw.beautyCards) ? Math.max(0, Math.floor(raw.beautyCards)) : 0
-  };
-}
-
-function loadProfileByUid(uid) {
-  if (!uid) return null;
-  try {
-    const raw = localStorage.getItem(getProfileStorageKey(uid));
-    const parsed = raw ? JSON.parse(raw) : null;
-    const profile = normalizeProfile(parsed);
-    saveProfileByUid(uid, profile);
-    return profile;
-  } catch {
-    const profile = createDefaultProfile();
-    saveProfileByUid(uid, profile);
-    return profile;
-  }
-}
-
-async function syncVipToCloud(uid, vipUntil) {
-  if (!uid || !firestoreRuntime.enabled || !firestoreRuntime.client) return;
-  try {
-    await firestoreRuntime.client.setVipUntil(uid, Number(vipUntil || 0));
-  } catch (error) {
-    console.warn("syncVipToCloud failed", error);
-  }
-}
-
-async function pullVipFromCloud(uid) {
-  if (!uid || !firestoreRuntime.enabled || !firestoreRuntime.client) return null;
-  try {
-    return await firestoreRuntime.client.getVipUntil(uid);
-  } catch (error) {
-    console.warn("pullVipFromCloud failed", error);
-    return null;
-  }
-}
-
-function saveProfileByUid(uid, profile) {
-  if (!uid || !profile) return;
-  const normalized = normalizeProfile(profile);
-  localStorage.setItem(getProfileStorageKey(uid), JSON.stringify(normalized));
-  syncVipToCloud(uid, normalized.vipUntil);
-}
-
 function setInlineMessage(element, message, isError = false) {
   if (!element) return;
   element.textContent = message || "";
   element.style.color = isError ? "#bb1654" : "";
-}
-
-function formatDateTime(timestamp) {
-  if (!timestamp) return getText("profileVipNoExpire");
-  const d = new Date(timestamp);
-  if (Number.isNaN(d.getTime())) return getText("profileVipNoExpire");
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  return `${y}-${m}-${day} ${hh}:${mm}`;
-}
-
-function getDisplayNickname() {
-  const profileName = String(state.profile?.nickname || "").trim();
-  if (profileName) return profileName;
-  const authName = String(state.authUser?.displayName || "").trim();
-  if (authName) return authName;
-  const email = getAuthEmail();
-  if (email.includes("@")) return email.split("@")[0];
-  return "User";
-}
-
-function getDisplayAvatarUrl() {
-  const profileAvatar = String(state.profile?.avatarUrl || "").trim();
-  if (profileAvatar) return profileAvatar;
-  const authAvatar = String(state.authUser?.photoURL || "").trim();
-  if (authAvatar) return authAvatar;
-  return versionedPath("/assets/avatar-placeholder.jpg");
-}
-
-function playCheckinEffect(expGain) {
-  if (!els.profileCheckinFx) return;
-  els.profileCheckinFx.textContent = getText("profileCheckinFx", { exp: expGain });
-  els.profileCheckinFx.hidden = false;
-  els.profileCheckinFx.classList.remove("show");
-  void els.profileCheckinFx.offsetWidth;
-  els.profileCheckinFx.classList.add("show");
-  setTimeout(() => {
-    if (!els.profileCheckinFx) return;
-    els.profileCheckinFx.classList.remove("show");
-    els.profileCheckinFx.hidden = true;
-  }, 1800);
-}
-
-function renderTitleOverview() {
-  if (!els.profileTitleList) return;
-  els.profileTitleList.innerHTML = "";
-  TITLE_LEVELS.forEach((level) => {
-    const li = document.createElement("li");
-    li.textContent = `${level.name} · ${level.threshold} EXP`;
-    els.profileTitleList.appendChild(li);
-  });
-}
-
-function getTitleProgress(exp) {
-  const normalizedExp = Math.max(0, Math.floor(Number(exp) || 0));
-  const firstThreshold = TITLE_LEVELS[0].threshold;
-  if (normalizedExp < firstThreshold) {
-    return {
-      currentName: TITLE_LEVELS[0].name,
-      ratio: normalizedExp / Math.max(1, firstThreshold),
-      label: getText("profileExpProgress", {
-        need: firstThreshold - normalizedExp,
-        current: normalizedExp,
-        next: firstThreshold
-      })
-    };
-  }
-
-  let currentIndex = 0;
-  for (let i = 0; i < TITLE_LEVELS.length; i += 1) {
-    if (normalizedExp >= TITLE_LEVELS[i].threshold) currentIndex = i;
-  }
-  const currentLevel = TITLE_LEVELS[currentIndex];
-  const nextLevel = TITLE_LEVELS[currentIndex + 1] || null;
-
-  if (!nextLevel) {
-    return {
-      currentName: currentLevel.name,
-      ratio: 1,
-      label: getText("profileExpProgressMax", { current: normalizedExp })
-    };
-  }
-
-  const gap = Math.max(1, nextLevel.threshold - currentLevel.threshold);
-  const got = Math.max(0, normalizedExp - currentLevel.threshold);
-  const ratio = Math.min(1, got / gap);
-  const need = Math.max(0, nextLevel.threshold - normalizedExp);
-  return {
-    currentName: currentLevel.name,
-    ratio,
-    label: getText("profileExpProgress", {
-      need,
-      current: normalizedExp,
-      next: nextLevel.threshold
-    })
-  };
-}
-
-function spendCoins(cost) {
-  if (!state.profile) return false;
-  const safeCost = Math.max(0, Math.floor(Number(cost) || 0));
-  if (state.profile.coins < safeCost) return false;
-  state.profile.coins -= safeCost;
-  saveProfileByUid(state.authUser?.uid, state.profile);
-  return true;
-}
-
-function hashString(input) {
-  let hash = 2166136261;
-  for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-function buildDailyFortune(email, dateKey) {
-  const seed = `${email}|${dateKey}`;
-  const base = hashString(seed);
-  const iCard = base % FORTUNE_POOL.length;
-  const iColor = hashString(`${seed}|color`) % LUCKY_COLORS.length;
-  const iTime = hashString(`${seed}|time`) % LUCKY_TIMES.length;
-
-  return {
-    dateKey,
-    cardIndex: iCard,
-    colorIndex: iColor,
-    timeIndex: iTime,
-    card: FORTUNE_POOL[iCard],
-    color: LUCKY_COLORS[iColor],
-    time: LUCKY_TIMES[iTime]
-  };
-}
-
-function getFortuneHistoryKey(uid) {
-  return `fortune-history:${String(uid || "").trim()}`;
-}
-
-function loadFortuneHistory(uid) {
-  if (!uid) return [];
-  try {
-    const raw = localStorage.getItem(getFortuneHistoryKey(uid));
-    const parsed = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(parsed)) return [];
-    return parsed.slice(0, 7);
-  } catch {
-    return [];
-  }
-}
-
-function saveFortuneHistory(uid, history) {
-  if (!uid) return;
-  localStorage.setItem(getFortuneHistoryKey(uid), JSON.stringify(history.slice(0, 7)));
-}
-
-function addFortuneHistory(uid, result) {
-  if (!uid || !result) return;
-  const history = loadFortuneHistory(uid).filter((item) => item.dateKey !== result.dateKey);
-  history.unshift({
-    dateKey: result.dateKey,
-    cardIndex: result.cardIndex,
-    colorIndex: result.colorIndex,
-    timeIndex: result.timeIndex
-  });
-  saveFortuneHistory(uid, history);
-}
-
-function getFortuneFromRecord(record, email) {
-  const card = FORTUNE_POOL[record.cardIndex] || FORTUNE_POOL[0];
-  const color = LUCKY_COLORS[record.colorIndex] || LUCKY_COLORS[0];
-  const time = LUCKY_TIMES[record.timeIndex] || LUCKY_TIMES[0];
-  return {
-    ...record,
-    card,
-    color,
-    time,
-    email
-  };
-}
-
-function renderFortuneHistory(uid, email) {
-  if (!els.fortuneHistoryList) return;
-  const history = loadFortuneHistory(uid);
-  els.fortuneHistoryList.innerHTML = "";
-
-  if (!history.length) {
-    const li = document.createElement("li");
-    li.textContent = getText("fortuneHistoryEmpty");
-    els.fortuneHistoryList.appendChild(li);
-    return;
-  }
-
-  history.forEach((item) => {
-    const resolved = getFortuneFromRecord(item, email);
-    const li = document.createElement("li");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "tap-bounce fortune-history-btn";
-    button.textContent = `${item.dateKey} - ${getLocalizedValue(resolved.card.name)}`;
-    button.addEventListener("click", () => {
-      state.fortuneResult = resolved;
-      state.fortuneDrawnSession = true;
-      renderFortunePanel();
-      playFortuneReveal();
-    });
-    li.appendChild(button);
-    els.fortuneHistoryList.appendChild(li);
-  });
 }
 
 function setAuthMessage(message, isError = false) {
@@ -614,134 +227,12 @@ function applyAuthI18n() {
   }
   if (els.authGithubButton) els.authGithubButton.textContent = getText("authGithub");
   if (els.authAppleButton) els.authAppleButton.textContent = getText("authApple");
-  if (els.fortuneDrawButton) els.fortuneDrawButton.textContent = getText("fortuneDrawBtn");
-  if (els.fortuneLoginButton) els.fortuneLoginButton.textContent = getText("fortuneLoginBtn");
   if (els.authEmail) els.authEmail.placeholder = getText("authEmailPlaceholder");
   if (els.authPassword) els.authPassword.placeholder = getText("authPasswordPlaceholder");
   if (els.authConfirmPassword) els.authConfirmPassword.placeholder = getText("authConfirmPasswordPlaceholder");
   if (els.authGoogleButton) els.authGoogleButton.hidden = !AUTH_CONFIG.providers?.google;
   if (els.authGithubButton) els.authGithubButton.hidden = !AUTH_CONFIG.providers?.github;
   if (els.authAppleButton) els.authAppleButton.hidden = !AUTH_CONFIG.providers?.apple;
-}
-
-function renderFortunePanel() {
-  if (!els.fortuneGuestGate || !els.fortuneMemberPanel) return;
-  const signedIn = Boolean(state.authUser);
-  els.fortuneGuestGate.hidden = signedIn;
-  els.fortuneMemberPanel.hidden = !signedIn;
-
-  if (!signedIn) {
-    state.fortuneResult = null;
-    state.fortuneDrawnSession = false;
-    return;
-  }
-
-  const uid = state.authUser.uid || "";
-  const email = getAuthEmail();
-  const today = getTodayKey();
-  const paidToday = state.profile?.lastFortunePaidDate === today;
-  const currentCoins = Number(state.profile?.coins || 0);
-  const canAfford = currentCoins >= FORTUNE_COST;
-  renderFortuneHistory(uid, email);
-  els.fortuneDate.textContent = `${getText("fortuneToday")} · ${today}`;
-
-  const hasResult =
-    state.fortuneDrawnSession &&
-    state.fortuneResult &&
-    state.fortuneResult.email === email &&
-    state.fortuneResult.dateKey === today;
-
-  els.fortuneDrawButton.hidden = hasResult;
-  els.fortuneDrawButton.disabled = !paidToday && !canAfford;
-  els.fortuneDrawHint.hidden = hasResult;
-  els.fortuneResultBody.hidden = !hasResult;
-  els.fortuneDrawHint.textContent = paidToday
-    ? getText("fortunePaidTodayHint")
-    : canAfford
-      ? `${getText("fortuneDrawHint")} ${getText("fortuneCostHint", { cost: FORTUNE_COST, coins: currentCoins })}`
-      : getText("fortuneNeedCoins", { cost: FORTUNE_COST });
-  if (!hasResult) return;
-
-  const r = state.fortuneResult;
-  const card = r.card;
-  els.fortuneName.textContent = getLocalizedValue(card.name);
-  els.fortuneOverall.textContent = getLocalizedValue(card.overall);
-  els.fortuneLove.textContent = getLocalizedValue(card.love);
-  els.fortuneCareer.textContent = getLocalizedValue(card.career);
-  els.fortuneWealth.textContent = getLocalizedValue(card.wealth);
-  els.fortuneHealth.textContent = getLocalizedValue(card.health);
-  els.fortuneColor.textContent = getLocalizedValue(r.color);
-  els.fortuneTime.textContent = getLocalizedValue(r.time);
-}
-
-function renderProfilePanel() {
-  if (!els.profileGuestGate || !els.profileMemberPanel) return;
-
-  const signedIn = Boolean(state.authUser);
-  els.profileGuestGate.hidden = signedIn;
-  els.profileMemberPanel.hidden = !signedIn;
-
-  if (!signedIn || !state.profile) return;
-
-  const profile = state.profile;
-  const email = getAuthEmail() || "-";
-  const uid = state.authUser?.uid || "-";
-  const nickname = getDisplayNickname();
-  const avatarUrl = getDisplayAvatarUrl();
-  const vipActive = Number(profile.vipUntil || 0) > Date.now();
-  const titleInfo = getTitleProgress(profile.exp);
-  const checkedToday = profile.lastCheckinDate === getTodayKey();
-
-  if (els.profileEmail) els.profileEmail.textContent = email;
-  if (els.profileNickname) els.profileNickname.textContent = nickname;
-  if (els.profileAvatar) {
-    els.profileAvatar.src = avatarUrl;
-    els.profileAvatar.onerror = () => {
-      els.profileAvatar.src = versionedPath("/assets/avatar-placeholder.jpg");
-    };
-  }
-  if (els.profileUid) els.profileUid.textContent = uid;
-  if (els.profileCoins) els.profileCoins.textContent = String(profile.coins);
-  if (els.profileRenameCards) els.profileRenameCards.textContent = String(profile.renameCards || 0);
-  if (els.profileBeautyCards) els.profileBeautyCards.textContent = String(profile.beautyCards || 0);
-  if (els.profileVipStatus) {
-    els.profileVipStatus.textContent = vipActive ? getText("profileVipActive") : getText("profileVipInactive");
-  }
-  if (els.profileVipExpire) {
-    els.profileVipExpire.textContent = vipActive
-      ? formatDateTime(profile.vipUntil)
-      : getText("profileVipNoExpire");
-  }
-  if (els.profileRank) els.profileRank.textContent = titleInfo.currentName;
-  if (els.profileExp) els.profileExp.textContent = String(profile.exp);
-  if (els.profileExpFill) els.profileExpFill.style.width = `${Math.round(titleInfo.ratio * 100)}%`;
-  if (els.profileExpProgress) els.profileExpProgress.textContent = titleInfo.label;
-
-  if (els.profileCheckinStatus) {
-    els.profileCheckinStatus.textContent = checkedToday
-      ? getText("profileCheckinAlready")
-      : getText("profileCheckinReady");
-  }
-  if (els.profileCheckinButton) {
-    els.profileCheckinButton.disabled = checkedToday;
-    els.profileCheckinButton.classList.toggle("is-done", checkedToday);
-  }
-}
-
-function renderShopPanel() {
-  if (!els.shopGuestGate || !els.shopMemberPanel) return;
-  const signedIn = Boolean(state.authUser);
-  els.shopGuestGate.hidden = signedIn;
-  els.shopMemberPanel.hidden = !signedIn;
-  if (!signedIn || !state.profile) return;
-
-  if (els.shopCoins) els.shopCoins.textContent = String(state.profile.coins || 0);
-  if (els.shopRenameCards) els.shopRenameCards.textContent = String(state.profile.renameCards || 0);
-  if (els.shopBeautyCards) els.shopBeautyCards.textContent = String(state.profile.beautyCards || 0);
-}
-
-function isVipActive() {
-  return Number(state.profile?.vipUntil || 0) > Date.now();
 }
 
 function formatCurrency(value) {
@@ -894,33 +385,14 @@ function renderFinanceSchedule(periods, labelKey = "financePeriodsByPeriod") {
   renderFinanceSchedulePage();
 }
 
-async function verifyFinanceAccess(type) {
-  if (!state.authUser) return false;
-  if (!isVipActive()) return false;
-  if (!firestoreRuntime.enabled || !firestoreRuntime.client) return true;
-  try {
-    await firestoreRuntime.client.createFinanceCheck(state.authUser.uid || "", { action: "calc", type });
-    return true;
-  } catch (error) {
-    console.warn("finance access denied by backend rule", error);
-    return false;
-  }
-}
-
 async function runFinanceCalc() {
   if (!els.financeTypeSelect || !els.financeFormula || !els.financeResult) return;
-  if (!state.authUser || !isVipActive()) {
+  if (!state.authUser) {
     renderFinancePanel();
-    setFinanceAccessMessage(getText("financeNeedVip"), true);
+    setFinanceAccessMessage(getText("financeNeedLogin"), true);
     return;
   }
   const type = els.financeTypeSelect.value || "compound";
-  const accessGranted = await verifyFinanceAccess(type);
-  if (!accessGranted) {
-    renderFinancePanel();
-    setFinanceAccessMessage(getText("financeBackendDenied"), true);
-    return;
-  }
   setFinanceAccessMessage("");
   const v = readFinanceValues();
 
@@ -1028,62 +500,27 @@ async function runFinanceCalc() {
 }
 
 function renderFinancePanel() {
-  if (!els.financeGuestGate || !els.financeNonVipGate || !els.financeMemberPanel) return;
+  if (!els.financeGuestGate || !els.financeMemberPanel) return;
   const signedIn = Boolean(state.authUser);
-  const vip = isVipActive();
   els.financeGuestGate.hidden = signedIn;
-  els.financeNonVipGate.hidden = !signedIn || vip;
-  els.financeMemberPanel.hidden = !signedIn || !vip;
+  els.financeMemberPanel.hidden = !signedIn;
 
-  if (!signedIn || !vip) {
+  if (!signedIn) {
     state.financePeriodsData = [];
     state.financePage = 1;
     state.financeTotalPages = 1;
     if (els.financePeriods) els.financePeriods.innerHTML = "";
     if (els.financeResult) els.financeResult.innerHTML = "";
     if (els.financeFormula) els.financeFormula.textContent = "";
-    if (signedIn) {
-      setFinanceAccessMessage(getText("financeNeedVip"), true);
-    } else {
-      setFinanceAccessMessage("");
-    }
+    setFinanceAccessMessage("");
     return;
   }
 
   setFinanceAccessMessage("");
-  if (signedIn && vip && els.financeInputs && !els.financeInputs.children.length) {
+  if (signedIn && els.financeInputs && !els.financeInputs.children.length) {
     renderFinanceInputs();
     void runFinanceCalc();
   }
-}
-
-function resolveGiftCodeReward(code) {
-  const match = /^ILOVEZUOXI(\d{1,4})$/i.exec(String(code || "").trim());
-  if (!match) return null;
-  const serial = Number.parseInt(match[1], 10);
-  if (!Number.isFinite(serial) || serial < 1 || serial > 2000) return null;
-  if (serial <= 500) return { coins: 500, type: "coins500" };
-  if (serial <= 1000) return { exp: 100, type: "exp100" };
-  if (serial <= 1500) return { vipDays: VIP_MONTH_DAYS, type: "vipMonth" };
-  return { vipDays: VIP_YEAR_DAYS, type: "vipYear" };
-}
-
-function applyRewardToProfile(profile, reward) {
-  if (!profile || !reward) return;
-  profile.coins += Number(reward.coins || 0);
-  profile.exp += Number(reward.exp || 0);
-  if (reward.vipDays) {
-    const base = Math.max(Date.now(), Number(profile.vipUntil || 0));
-    profile.vipUntil = base + Number(reward.vipDays) * VIP_DAY_MS;
-  }
-}
-
-function playFortuneReveal() {
-  if (!els.fortuneMemberPanel || els.fortuneMemberPanel.hidden) return;
-  els.fortuneMemberPanel.classList.remove("reveal");
-  // Force reflow to replay animation class.
-  void els.fortuneMemberPanel.offsetWidth;
-  els.fortuneMemberPanel.classList.add("reveal");
 }
 
 function translateAuthError(error, fallbackText) {
@@ -1131,20 +568,6 @@ async function runAuthAction(action, fallbackErrorText) {
   }
 }
 
-async function initFirestore() {
-  if (!AUTH_CONFIG.enabled) {
-    firestoreRuntime.enabled = false;
-    return;
-  }
-  try {
-    firestoreRuntime.client = await createFirestoreClient(AUTH_CONFIG);
-    firestoreRuntime.enabled = true;
-  } catch (error) {
-    console.warn("Firestore init failed, fallback to local checks.", error);
-    firestoreRuntime.enabled = false;
-  }
-}
-
 async function initAuth() {
   if (!AUTH_CONFIG.enabled) {
     authRuntime.enabled = false;
@@ -1157,25 +580,10 @@ async function initAuth() {
     authRuntime.enabled = true;
     await authRuntime.client.completeProviderRedirect();
 
-    authRuntime.client.onAuthStateChange(async (user) => {
+    authRuntime.client.onAuthStateChange((user) => {
       state.authUser = user || null;
-      state.fortuneDrawnSession = false;
-      state.fortuneResult = null;
-      state.profile = state.authUser ? loadProfileByUid(state.authUser.uid || "") : null;
-      if (state.authUser && state.profile) {
-        const cloudVip = await pullVipFromCloud(state.authUser.uid || "");
-        if (Number.isFinite(cloudVip)) {
-          state.profile.vipUntil = Math.max(0, Number(cloudVip || 0));
-          saveProfileByUid(state.authUser.uid || "", state.profile);
-        } else {
-          await syncVipToCloud(state.authUser.uid || "", state.profile.vipUntil);
-        }
-      }
       renderAuthState();
-      renderFortunePanel();
       renderFinancePanel();
-      renderShopPanel();
-      renderProfilePanel();
       if (state.authUser && authRuntime.closeOnSuccess) {
         closeAuthModal();
       }
@@ -1186,10 +594,7 @@ async function initAuth() {
   }
 
   renderAuthState();
-  renderFortunePanel();
   renderFinancePanel();
-  renderShopPanel();
-  renderProfilePanel();
 }
 
 function createSakuraPetal() {
@@ -1280,11 +685,7 @@ function applyI18n() {
   els.introText.textContent = getLocalizedValue(SITE_DATA.profile.intro);
   applyAuthI18n();
   renderAuthState();
-  renderFortunePanel();
   renderFinancePanel();
-  renderShopPanel();
-  renderTitleOverview();
-  renderProfilePanel();
 
   if (!state.activeNoteId) {
     els.noteTitle.textContent = getText("noteEmpty");
@@ -1856,19 +1257,9 @@ function bindEvents() {
     await runAuthAction(() => authRuntime.client.logout(), getText("authActionFailed"));
   });
 
-  els.fortuneLoginButton.addEventListener("click", () => {
-    openAuthModal();
-  });
-
   if (els.financeLoginButton) {
     els.financeLoginButton.addEventListener("click", () => {
       openAuthModal();
-    });
-  }
-
-  if (els.financeGoShopButton) {
-    els.financeGoShopButton.addEventListener("click", () => {
-      switchPage("shop");
     });
   }
 
@@ -1903,235 +1294,6 @@ function bindEvents() {
       renderFinanceSchedulePage();
     });
   }
-
-  els.fortuneDrawButton.addEventListener("click", () => {
-    if (!state.authUser) {
-      openAuthModal();
-      return;
-    }
-    const today = getTodayKey();
-    const needsPay = state.profile.lastFortunePaidDate !== today;
-    if (needsPay && !spendCoins(FORTUNE_COST)) {
-      renderFortunePanel();
-      renderFinancePanel();
-      renderShopPanel();
-      renderProfilePanel();
-      return;
-    }
-    if (needsPay) {
-      state.profile.lastFortunePaidDate = today;
-      saveProfileByUid(state.authUser.uid, state.profile);
-    }
-    const uid = state.authUser.uid || "";
-    const email = getAuthEmail();
-    const result = {
-      ...buildDailyFortune(email, today),
-      email
-    };
-    state.fortuneResult = result;
-    state.fortuneDrawnSession = true;
-    addFortuneHistory(uid, result);
-    renderFortunePanel();
-    renderFinancePanel();
-    renderShopPanel();
-    renderProfilePanel();
-    playFortuneReveal();
-  });
-
-  if (els.shopLoginButton) {
-    els.shopLoginButton.addEventListener("click", () => {
-      openAuthModal();
-    });
-  }
-
-  if (els.shopBuyRenameButton) {
-    els.shopBuyRenameButton.addEventListener("click", () => {
-      if (!state.authUser || !state.profile) return;
-      if (!spendCoins(RENAME_CARD_PRICE)) {
-        setInlineMessage(els.shopMessage, getText("shopNeedCoins", { cost: RENAME_CARD_PRICE }), true);
-        renderShopPanel();
-        return;
-      }
-      state.profile.renameCards += 1;
-      saveProfileByUid(state.authUser.uid, state.profile);
-      setInlineMessage(els.shopMessage, getText("shopBuySuccessRename"));
-      renderShopPanel();
-      renderProfilePanel();
-      renderFortunePanel();
-      renderFinancePanel();
-    });
-  }
-
-  if (els.shopBuyBeautyButton) {
-    els.shopBuyBeautyButton.addEventListener("click", () => {
-      if (!state.authUser || !state.profile) return;
-      if (!spendCoins(BEAUTY_CARD_PRICE)) {
-        setInlineMessage(els.shopMessage, getText("shopNeedCoins", { cost: BEAUTY_CARD_PRICE }), true);
-        renderShopPanel();
-        return;
-      }
-      state.profile.beautyCards += 1;
-      saveProfileByUid(state.authUser.uid, state.profile);
-      setInlineMessage(els.shopMessage, getText("shopBuySuccessBeauty"));
-      renderShopPanel();
-      renderProfilePanel();
-      renderFortunePanel();
-      renderFinancePanel();
-    });
-  }
-
-  if (els.shopBuyVipDayButton) {
-    els.shopBuyVipDayButton.addEventListener("click", () => {
-      if (!state.authUser || !state.profile) return;
-      if (!spendCoins(VIP_DAY_PRICE)) {
-        setInlineMessage(els.shopMessage, getText("shopNeedCoins", { cost: VIP_DAY_PRICE }), true);
-        renderShopPanel();
-        return;
-      }
-      const base = Math.max(Date.now(), Number(state.profile.vipUntil || 0));
-      state.profile.vipUntil = base + VIP_DAY_MS;
-      saveProfileByUid(state.authUser.uid, state.profile);
-      setInlineMessage(els.shopMessage, getText("shopBuySuccessVipDay"));
-      renderShopPanel();
-      renderProfilePanel();
-      renderFortunePanel();
-      renderFinancePanel();
-    });
-  }
-
-  if (els.shopRedeemButton) {
-    els.shopRedeemButton.addEventListener("click", () => {
-      if (!state.authUser || !state.profile) return;
-      const code = String(els.shopRedeemInput?.value || "").trim().toUpperCase();
-      if (!code) {
-        setInlineMessage(els.shopRedeemMessage, getText("shopGiftEmpty"), true);
-        return;
-      }
-      if (state.profile.redeemedCodes.includes(code)) {
-        setInlineMessage(els.shopRedeemMessage, getText("shopGiftUsed"), true);
-        return;
-      }
-      const reward = resolveGiftCodeReward(code);
-      if (!reward) {
-        setInlineMessage(els.shopRedeemMessage, getText("shopGiftInvalid"), true);
-        return;
-      }
-      applyRewardToProfile(state.profile, reward);
-      state.profile.redeemedCodes.push(code);
-      saveProfileByUid(state.authUser.uid, state.profile);
-      if (els.shopRedeemInput) els.shopRedeemInput.value = "";
-      const rewardTextKeyByType = {
-        coins500: "shopGiftRewardCoins500",
-        exp100: "shopGiftRewardExp100",
-        vipMonth: "shopGiftRewardVipMonth",
-        vipYear: "shopGiftRewardVipYear"
-      };
-      const rewardTextKey = rewardTextKeyByType[reward.type] || "shopGiftSuccess";
-      setInlineMessage(els.shopRedeemMessage, getText("shopGiftSuccess", { reward: getText(rewardTextKey) }));
-      renderShopPanel();
-      renderProfilePanel();
-      renderFortunePanel();
-      renderFinancePanel();
-    });
-  }
-
-  if (els.profileLoginButton) {
-    els.profileLoginButton.addEventListener("click", () => {
-      openAuthModal();
-    });
-  }
-
-  if (els.profileCheckinButton) {
-    els.profileCheckinButton.addEventListener("click", () => {
-      if (!state.authUser || !state.profile) {
-        openAuthModal();
-        return;
-      }
-
-      const today = getTodayKey();
-      if (state.profile.lastCheckinDate === today) {
-        renderProfilePanel();
-        return;
-      }
-
-      const crit = Math.random() < 0.01;
-      const expGain = crit ? 666 : Math.floor(Math.random() * 41) + 10;
-      state.profile.exp += expGain;
-      state.profile.coins += DAILY_SIGNIN_COINS;
-      state.profile.lastCheckinDate = today;
-      saveProfileByUid(state.authUser.uid, state.profile);
-
-      playCheckinEffect(expGain);
-      renderProfilePanel();
-      renderShopPanel();
-      renderFortunePanel();
-      renderFinancePanel();
-    });
-  }
-
-  if (els.profileNicknameButton) {
-    els.profileNicknameButton.addEventListener("click", () => {
-      if (!state.authUser || !state.profile) {
-        openAuthModal();
-        return;
-      }
-      const value = String(els.profileNicknameInput?.value || "").trim();
-      if (!value) {
-        setInlineMessage(els.profileNicknameMessage, getText("profileNicknameEmpty"), true);
-        return;
-      }
-      if ((state.profile.renameCards || 0) <= 0) {
-        setInlineMessage(els.profileNicknameMessage, getText("profileNeedRenameCard"), true);
-        return;
-      }
-      state.profile.renameCards -= 1;
-      state.profile.nickname = value.slice(0, 32);
-      saveProfileByUid(state.authUser.uid, state.profile);
-      if (els.profileNicknameInput) els.profileNicknameInput.value = "";
-      setInlineMessage(els.profileNicknameMessage, getText("profileRenameSuccess"));
-      setInlineMessage(els.profileAvatarMessage, "");
-      renderProfilePanel();
-      renderShopPanel();
-    });
-  }
-
-  if (els.profileAvatarFileButton) {
-    els.profileAvatarFileButton.addEventListener("click", () => {
-      if (!state.authUser || !state.profile) {
-        openAuthModal();
-        return;
-      }
-      if ((state.profile.beautyCards || 0) <= 0) {
-        setInlineMessage(els.profileAvatarMessage, getText("profileNeedBeautyCard"), true);
-        return;
-      }
-      const file = els.profileAvatarFile?.files?.[0];
-      if (!file) {
-        setInlineMessage(els.profileAvatarMessage, getText("profileAvatarFileEmpty"), true);
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = String(reader.result || "");
-        if (!dataUrl.startsWith("data:image/")) {
-          setInlineMessage(els.profileAvatarMessage, getText("profileAvatarFileInvalid"), true);
-          return;
-        }
-        state.profile.beautyCards -= 1;
-        state.profile.avatarUrl = dataUrl;
-        saveProfileByUid(state.authUser.uid, state.profile);
-        if (els.profileAvatarFile) els.profileAvatarFile.value = "";
-        setInlineMessage(els.profileAvatarMessage, getText("profileAvatarSuccess"));
-        setInlineMessage(els.profileNicknameMessage, "");
-        renderProfilePanel();
-        renderShopPanel();
-      };
-      reader.onerror = () => {
-        setInlineMessage(els.profileAvatarMessage, getText("profileAvatarFileInvalid"), true);
-      };
-      reader.readAsDataURL(file);
-    });
-  }
 }
 
 function initializeLocale() {
@@ -2162,7 +1324,6 @@ async function init() {
   setProfile();
   bindEvents();
   startSakura();
-  await initFirestore();
   await initAuth();
 
   await reloadLocalizedContent();
