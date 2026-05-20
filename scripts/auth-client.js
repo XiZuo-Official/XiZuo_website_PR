@@ -23,7 +23,7 @@ export async function createAuthClient(authConfig = {}) {
   const firebaseConfig = normalizeFirebaseConfig(authConfig.firebase);
   assertFirebaseConfig(firebaseConfig);
 
-  const [{ initializeApp }, authModule] = await Promise.all([
+  const [{ initializeApp, getApp, getApps }, authModule] = await Promise.all([
     import(FIREBASE_APP_URL),
     import(FIREBASE_AUTH_URL)
   ]);
@@ -33,14 +33,21 @@ export async function createAuthClient(authConfig = {}) {
     onAuthStateChanged,
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
+    sendEmailVerification,
+    sendPasswordResetEmail,
     signOut,
     GoogleAuthProvider,
     GithubAuthProvider,
     OAuthProvider,
-    signInWithPopup
+    signInWithPopup,
+    signInWithRedirect,
+    getRedirectResult
   } = authModule;
 
-  const app = initializeApp(firebaseConfig, "xizuo-website-auth");
+  const appName = "xizuo-website-app";
+  const app = getApps().some((item) => item.name === appName)
+    ? getApp(appName)
+    : initializeApp(firebaseConfig, appName);
   const auth = getAuth(app);
 
   const providers = {
@@ -55,19 +62,57 @@ export async function createAuthClient(authConfig = {}) {
     },
     async register(email, password) {
       const result = await createUserWithEmailAndPassword(auth, email, password);
+      await sendEmailVerification(result.user);
+      await signOut(auth);
       return result.user;
     },
     async login(email, password) {
       const result = await signInWithEmailAndPassword(auth, email, password);
+      if (!result.user.emailVerified) {
+        await signOut(auth);
+        const error = new Error("Email not verified");
+        error.code = "auth/email-not-verified";
+        throw error;
+      }
       return result.user;
+    },
+    async resendVerification(email, password) {
+      const result = await signInWithEmailAndPassword(auth, email, password);
+      await sendEmailVerification(result.user);
+      await signOut(auth);
+      return true;
+    },
+    async sendResetPassword(email) {
+      await sendPasswordResetEmail(auth, email);
+      return true;
     },
     async loginWithProvider(providerName) {
       const provider = providers[providerName];
       if (!provider) {
         throw new Error(`Provider is disabled: ${providerName}`);
       }
-      const result = await signInWithPopup(auth, provider);
-      return result.user;
+      try {
+        const result = await signInWithPopup(auth, provider);
+        return result.user;
+      } catch (error) {
+        const code = error?.code || "";
+        if (code === "auth/popup-blocked" || code === "auth/cancelled-popup-request") {
+          await signInWithRedirect(auth, provider);
+          return null;
+        }
+        throw error;
+      }
+    },
+    async completeProviderRedirect() {
+      const result = await getRedirectResult(auth);
+      return result?.user || null;
+    },
+    async getIdToken(forceRefresh = false) {
+      const user = auth.currentUser;
+      if (!user) {
+        throw new Error("Not signed in");
+      }
+      return user.getIdToken(forceRefresh);
     },
     async logout() {
       await signOut(auth);

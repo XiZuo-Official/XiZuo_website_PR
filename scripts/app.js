@@ -29,7 +29,11 @@ const state = {
   globalQuery: "",
   noteQuery: "",
   authUser: null,
-  authMessage: ""
+  authMessage: "",
+  financePeriodsData: [],
+  financePage: 1,
+  financeTotalPages: 1,
+  financePeriodsLabelKey: "financePeriodsByPeriod"
 };
 
 const enabledLanguages = LANGUAGE_OPTIONS.filter((item) => item.enabled);
@@ -66,19 +70,37 @@ const els = {
   authEmail: document.querySelector("#auth-email"),
   authPassword: document.querySelector("#auth-password"),
   authConfirmPassword: document.querySelector("#auth-confirm-password"),
+  authShowPassword: document.querySelector("#auth-show-password"),
   authLoginButton: document.querySelector("#auth-login-btn"),
   authRegisterButton: document.querySelector("#auth-register-btn"),
+  authResetButton: document.querySelector("#auth-reset-btn"),
+  authResendButton: document.querySelector("#auth-resend-btn"),
   authGoogleButton: document.querySelector("#auth-google-btn"),
   authGithubButton: document.querySelector("#auth-github-btn"),
   authAppleButton: document.querySelector("#auth-apple-btn"),
-  authMessage: document.querySelector("#auth-message")
+  authMessage: document.querySelector("#auth-message"),
+  authLocaleSwitcher: document.querySelector("#auth-locale-switcher"),
+  financeGuestGate: document.querySelector("#finance-guest-gate"),
+  financeMemberPanel: document.querySelector("#finance-member-panel"),
+  financeLoginButton: document.querySelector("#finance-login-btn"),
+  financeTypeSelect: document.querySelector("#finance-type-select"),
+  financeCalcButton: document.querySelector("#finance-calc-btn"),
+  financeInputs: document.querySelector("#finance-inputs"),
+  financeAccessMessage: document.querySelector("#finance-access-message"),
+  financeFormula: document.querySelector("#finance-formula"),
+  financeResult: document.querySelector("#finance-result"),
+  financePeriods: document.querySelector("#finance-periods")
 };
 
 const authRuntime = {
   enabled: false,
   client: null,
-  busy: false
+  busy: false,
+  closeOnSuccess: false
 };
+
+const FINANCE_PAGE_SIZE = 20;
+const FINANCE_MAX_PERIODS = 10000;
 
 function getText(key, vars = {}) {
   const current = TEXTS[state.locale] || TEXTS[DEFAULT_LOCALE];
@@ -121,6 +143,12 @@ function getAuthEmail() {
   return state.authUser?.email || state.authUser?.providerData?.[0]?.email || "";
 }
 
+function setInlineMessage(element, message, isError = false) {
+  if (!element) return;
+  element.textContent = message || "";
+  element.style.color = isError ? "#bb1654" : "";
+}
+
 function setAuthMessage(message, isError = false) {
   state.authMessage = message || "";
   if (!els.authMessage) return;
@@ -138,7 +166,11 @@ function closeAuthModal() {
   els.authModal.hidden = true;
   if (els.authPassword) els.authPassword.value = "";
   if (els.authConfirmPassword) els.authConfirmPassword.value = "";
+  if (els.authShowPassword) els.authShowPassword.checked = false;
+  if (els.authPassword) els.authPassword.type = "password";
+  if (els.authConfirmPassword) els.authConfirmPassword.type = "password";
   setAuthMessage("");
+  authRuntime.closeOnSuccess = false;
 }
 
 function setAuthBusy(busy) {
@@ -146,6 +178,8 @@ function setAuthBusy(busy) {
   const buttons = [
     els.authLoginButton,
     els.authRegisterButton,
+    els.authResetButton,
+    els.authResendButton,
     els.authGoogleButton,
     els.authGithubButton,
     els.authAppleButton
@@ -184,7 +218,13 @@ function applyAuthI18n() {
   if (els.authLogoutButton) els.authLogoutButton.textContent = getText("authLogout");
   if (els.authLoginButton) els.authLoginButton.textContent = getText("authLogin");
   if (els.authRegisterButton) els.authRegisterButton.textContent = getText("authRegister");
-  if (els.authGoogleButton) els.authGoogleButton.textContent = getText("authGoogle");
+  if (els.authResetButton) els.authResetButton.textContent = getText("authResetPassword");
+  if (els.authResendButton) els.authResendButton.textContent = getText("authResendVerify");
+  if (els.authGoogleButton) {
+    const label = getText("authGoogle");
+    els.authGoogleButton.innerHTML = `<img class="google-logo" src="/assets/google-logo.svg" alt="" /><span>${label}</span>`;
+    els.authGoogleButton.classList.add("auth-provider-with-icon");
+  }
   if (els.authGithubButton) els.authGithubButton.textContent = getText("authGithub");
   if (els.authAppleButton) els.authAppleButton.textContent = getText("authApple");
   if (els.authEmail) els.authEmail.placeholder = getText("authEmailPlaceholder");
@@ -193,6 +233,321 @@ function applyAuthI18n() {
   if (els.authGoogleButton) els.authGoogleButton.hidden = !AUTH_CONFIG.providers?.google;
   if (els.authGithubButton) els.authGithubButton.hidden = !AUTH_CONFIG.providers?.github;
   if (els.authAppleButton) els.authAppleButton.hidden = !AUTH_CONFIG.providers?.apple;
+}
+
+function formatCurrency(value) {
+  const n = Number(value || 0);
+  return new Intl.NumberFormat(state.locale || "zh-CN", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 2
+  }).format(n);
+}
+
+function formatPercent(value) {
+  return `${Number(value || 0).toFixed(2)}%`;
+}
+
+function getFinanceFieldDefs(type) {
+  const defs = {
+    compound: [
+      { key: "pv", label: getText("financeInputPv"), value: 10000 },
+      { key: "rate", label: getText("financeInputRatePerPeriod"), value: 0.6 },
+      { key: "periods", label: getText("financeInputPeriods"), value: 360 }
+    ],
+    sip: [
+      { key: "payment", label: getText("financeInputPaymentPerPeriod"), value: 500 },
+      { key: "rate", label: getText("financeInputRatePerPeriod"), value: 0.65 },
+      { key: "periods", label: getText("financeInputPeriods"), value: 240 }
+    ],
+    loan: [
+      { key: "principal", label: getText("financeInputLoanPrincipal"), value: 300000 },
+      { key: "rate", label: getText("financeInputRatePerPeriod"), value: 0.35 },
+      { key: "periods", label: getText("financeInputPeriods"), value: 360 }
+    ],
+    fire: [
+      { key: "expense", label: getText("financeInputExpense"), value: 2500 },
+      {
+        key: "expenseUnit",
+        label: getText("financeInputExpenseUnit"),
+        type: "select",
+        value: "month",
+        options: [
+          { value: "day", label: getText("financeUnitDay") },
+          { value: "week", label: getText("financeUnitWeek") },
+          { value: "month", label: getText("financeUnitMonth") },
+          { value: "year", label: getText("financeUnitYear") }
+        ]
+      },
+      { key: "swr", label: getText("financeInputSwr"), value: 4 },
+      { key: "current", label: getText("financeInputCurrentPortfolio"), value: 50000 },
+      { key: "payment", label: getText("financeInputPaymentPerPeriod"), value: 800 },
+      { key: "rate", label: getText("financeInputRatePerPeriod"), value: 0.6 }
+    ]
+  };
+  return defs[type] || defs.compound;
+}
+
+function renderFinanceInputs() {
+  if (!els.financeInputs || !els.financeTypeSelect) return;
+  const type = els.financeTypeSelect.value || "compound";
+  const fields = getFinanceFieldDefs(type);
+  els.financeInputs.innerHTML = "";
+  fields.forEach((f) => {
+    const row = document.createElement("label");
+    row.className = "finance-input-row";
+    const span = document.createElement("span");
+    span.textContent = f.label;
+    if (f.type === "select") {
+      const select = document.createElement("select");
+      select.dataset.field = f.key;
+      (f.options || []).forEach((option) => {
+        const item = document.createElement("option");
+        item.value = String(option.value);
+        item.textContent = String(option.label);
+        select.appendChild(item);
+      });
+      select.value = String(f.value);
+      row.append(span, select);
+    } else {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.step = "any";
+      input.value = String(f.value);
+      input.dataset.field = f.key;
+      row.append(span, input);
+    }
+    els.financeInputs.appendChild(row);
+  });
+}
+
+function readFinanceValues() {
+  const values = {};
+  if (!els.financeInputs) return values;
+  els.financeInputs.querySelectorAll("[data-field]").forEach((fieldNode) => {
+    const key = fieldNode.dataset.field;
+    if (!key) return;
+    if (fieldNode instanceof HTMLSelectElement) {
+      values[key] = String(fieldNode.value || "");
+    } else {
+      values[key] = Number(fieldNode.value || 0);
+    }
+  });
+  return values;
+}
+
+function setFinanceAccessMessage(message, isError = false) {
+  if (!els.financeAccessMessage) return;
+  els.financeAccessMessage.textContent = message || "";
+  els.financeAccessMessage.style.color = isError ? "#bb1654" : "";
+}
+
+function clampPeriodCount(value) {
+  const n = Math.max(1, Math.round(Number(value || 1)));
+  return Math.min(FINANCE_MAX_PERIODS, n);
+}
+
+function renderFinanceSchedulePage() {
+  if (!els.financePeriods) return;
+  const rows = Array.isArray(state.financePeriodsData) ? state.financePeriodsData : [];
+  if (!rows.length) {
+    els.financePeriods.innerHTML = "";
+    return;
+  }
+  const total = rows.length;
+  const totalPages = Math.max(1, Math.ceil(total / FINANCE_PAGE_SIZE));
+  state.financeTotalPages = totalPages;
+  state.financePage = Math.min(totalPages, Math.max(1, state.financePage || 1));
+  const start = (state.financePage - 1) * FINANCE_PAGE_SIZE;
+  const pageRows = rows.slice(start, start + FINANCE_PAGE_SIZE);
+  const header = getText(state.financePeriodsLabelKey || "financePeriodsByPeriod");
+  let html = `<h4>${header}</h4><table><thead><tr><th>${getText("financeColPeriod")}</th><th>${getText("financeColValue")}</th></tr></thead><tbody>`;
+  pageRows.forEach((row) => {
+    html += `<tr><td>${row.period}</td><td>${formatCurrency(row.value)}</td></tr>`;
+  });
+  html += `</tbody></table>
+    <div class="finance-pagination">
+      <button type="button" class="tap-bounce" data-fin-page-action="first">${getText("financePageFirst")}</button>
+      <button type="button" class="tap-bounce" data-fin-page-action="prev">${getText("financePagePrev")}</button>
+      <span>${getText("financePageInfo", { current: state.financePage, total: totalPages, count: total })}</span>
+      <button type="button" class="tap-bounce" data-fin-page-action="next">${getText("financePageNext")}</button>
+      <button type="button" class="tap-bounce" data-fin-page-action="last">${getText("financePageLast")}</button>
+      <input id="finance-page-input" type="number" min="1" max="${totalPages}" value="${state.financePage}" />
+      <button type="button" class="tap-bounce" data-fin-page-action="go">${getText("financePageGo")}</button>
+    </div>`;
+  els.financePeriods.innerHTML = html;
+}
+
+function renderFinanceSchedule(periods, labelKey = "financePeriodsByPeriod") {
+  state.financePeriodsData = Array.isArray(periods) ? periods : [];
+  state.financePeriodsLabelKey = labelKey;
+  state.financePage = 1;
+  renderFinanceSchedulePage();
+}
+
+async function runFinanceCalc() {
+  if (!els.financeTypeSelect || !els.financeFormula || !els.financeResult) return;
+  if (!state.authUser) {
+    renderFinancePanel();
+    setFinanceAccessMessage(getText("financeNeedLogin"), true);
+    return;
+  }
+  const type = els.financeTypeSelect.value || "compound";
+  setFinanceAccessMessage("");
+  const v = readFinanceValues();
+
+  if (type === "compound") {
+    const pv = Math.max(0, v.pv || 0);
+    const i = (v.rate || 0) / 100;
+    const periodsCount = clampPeriodCount(v.periods || 1);
+    const fv = pv * (1 + i) ** periodsCount;
+    const periods = [];
+    for (let k = 1; k <= periodsCount; k += 1) {
+      periods.push({ period: `${k}`, value: pv * (1 + i) ** k });
+    }
+    els.financeFormula.innerHTML = "$$FV = PV\\cdot(1+i)^N$$";
+    els.financeResult.innerHTML = `
+      <p><strong>${getText("financeResultFv")}</strong> ${formatCurrency(fv)}</p>
+      <p class="small">\\(FV = ${pv.toFixed(2)}\\cdot(1+${i.toFixed(6)})^{${periodsCount}}\\)</p>
+    `;
+    await renderMath(els.financeFormula);
+    await renderMath(els.financeResult);
+    renderFinanceSchedule(periods, "financePeriodsByPeriod");
+    return;
+  }
+
+  if (type === "sip") {
+    const m = Math.max(0, v.payment || 0);
+    const i = (v.rate || 0) / 100;
+    const periodsCount = clampPeriodCount(v.periods || 1);
+    const fv = i === 0 ? m * periodsCount : m * (((1 + i) ** periodsCount - 1) / i);
+    const periods = [];
+    for (let k = 1; k <= periodsCount; k += 1) {
+      const val = i === 0 ? m * k : m * (((1 + i) ** k - 1) / i);
+      periods.push({ period: `${k}`, value: val });
+    }
+    els.financeFormula.innerHTML = "$$FV = PMT\\cdot\\frac{(1+i)^N-1}{i}$$";
+    const sipLatex = i === 0
+      ? `\\(FV = ${m.toFixed(2)}\\cdot${periodsCount}\\)`
+      : `\\(FV = ${m.toFixed(2)}\\cdot\\frac{(1+${i.toFixed(6)})^{${periodsCount}}-1}{${i.toFixed(6)}}\\)`;
+    els.financeResult.innerHTML = `
+      <p><strong>${getText("financeResultFv")}</strong> ${formatCurrency(fv)}</p>
+      <p class="small">${sipLatex}</p>
+    `;
+    await renderMath(els.financeFormula);
+    await renderMath(els.financeResult);
+    renderFinanceSchedule(periods, "financePeriodsByPeriod");
+    return;
+  }
+
+  if (type === "loan") {
+    const p = Math.max(0, v.principal || 0);
+    const periodsCount = clampPeriodCount(v.periods || 1);
+    const i = (v.rate || 0) / 100;
+    const payment = i === 0 ? p / periodsCount : (p * i * (1 + i) ** periodsCount) / ((1 + i) ** periodsCount - 1);
+    let balance = p;
+    const periods = [];
+    for (let k = 1; k <= periodsCount; k += 1) {
+      const interest = i === 0 ? 0 : balance * i;
+      const principalPart = payment - interest;
+      balance = Math.max(0, balance - principalPart);
+      periods.push({ period: `${k}`, value: balance });
+    }
+    els.financeFormula.innerHTML = "$$PMT = P\\cdot\\frac{i(1+i)^N}{(1+i)^N-1}$$";
+    const loanLatex = i === 0
+      ? `\\(PMT = \\frac{${p.toFixed(2)}}{${periodsCount}}\\)`
+      : `\\(PMT = ${p.toFixed(2)}\\cdot\\frac{${i.toFixed(6)}(1+${i.toFixed(6)})^{${periodsCount}}}{(1+${i.toFixed(6)})^{${periodsCount}}-1}\\)`;
+    els.financeResult.innerHTML = `
+      <p><strong>${getText("financeResultPaymentPerPeriod")}</strong> ${formatCurrency(payment)}</p>
+      <p class="small">${loanLatex}</p>
+    `;
+    await renderMath(els.financeFormula);
+    await renderMath(els.financeResult);
+    renderFinanceSchedule(periods, "financePeriodsBalance");
+    return;
+  }
+
+  const expense = Math.max(0, v.expense || 0);
+  const expenseUnit = String(v.expenseUnit || "month");
+  const unitMap = { day: 365, week: 52, month: 12, year: 1 };
+  const annualExpense = expense * (unitMap[expenseUnit] || 12);
+  const swr = Math.max(0.1, v.swr || 4) / 100;
+  const current = Math.max(0, v.current || 0);
+  const m = Math.max(0, v.payment || 0);
+  const i = (v.rate || 0) / 100;
+  const target = annualExpense / swr;
+  let balance = current;
+  let period = 0;
+  const periods = [];
+  while (balance < target && period < FINANCE_MAX_PERIODS) {
+    period += 1;
+    balance = balance * (1 + i) + m;
+    periods.push({ period: `${period}`, value: balance });
+  }
+  if (period >= FINANCE_MAX_PERIODS) {
+    setFinanceAccessMessage(getText("financePeriodCapHint", { max: FINANCE_MAX_PERIODS }), true);
+  }
+  els.financeFormula.innerHTML = "$$Target = \\frac{Expense_{annual}}{SWR}$$";
+  els.financeResult.innerHTML = `
+    <p><strong>${getText("financeResultTarget")}</strong> ${formatCurrency(target)}</p>
+    <p><strong>${getText("financeResultTime")}</strong> ${period} ${getText("financePeriodUnit")}</p>
+    <p><strong>${getText("financeResultReturn")}</strong> ${formatPercent((v.rate || 0))}</p>
+    <p class="small">\\(Target = \\frac{${annualExpense.toFixed(2)}}{${swr.toFixed(6)}}\\)</p>
+  `;
+  await renderMath(els.financeFormula);
+  await renderMath(els.financeResult);
+  renderFinanceSchedule(periods, "financePeriodsByPeriod");
+}
+
+function renderFinancePanel() {
+  if (!els.financeGuestGate || !els.financeMemberPanel) return;
+  const signedIn = Boolean(state.authUser);
+  els.financeGuestGate.hidden = signedIn;
+  els.financeMemberPanel.hidden = !signedIn;
+
+  if (!signedIn) {
+    state.financePeriodsData = [];
+    state.financePage = 1;
+    state.financeTotalPages = 1;
+    if (els.financePeriods) els.financePeriods.innerHTML = "";
+    if (els.financeResult) els.financeResult.innerHTML = "";
+    if (els.financeFormula) els.financeFormula.textContent = "";
+    setFinanceAccessMessage("");
+    return;
+  }
+
+  setFinanceAccessMessage("");
+  if (signedIn && els.financeInputs && !els.financeInputs.children.length) {
+    renderFinanceInputs();
+    void runFinanceCalc();
+  }
+}
+
+function translateAuthError(error, fallbackText) {
+  const code = error?.code || "";
+  const keyByCode = {
+    "auth/invalid-email": "authErrInvalidEmail",
+    "auth/invalid-login-credentials": "authErrWrongPassword",
+    "auth/wrong-password": "authErrWrongPassword",
+    "auth/invalid-credential": "authErrInvalidCredential",
+    "auth/user-not-found": "authErrUserNotFound",
+    "auth/too-many-requests": "authErrTooManyRequests",
+    "auth/popup-blocked": "authErrPopupBlocked",
+    "auth/popup-closed-by-user": "authErrPopupClosed",
+    "auth/weak-password": "authErrWeakPassword",
+    "auth/email-already-in-use": "authErrEmailInUse",
+    "auth/network-request-failed": "authErrNetwork"
+    ,
+    "auth/email-not-verified": "authErrEmailNotVerified"
+  };
+
+  if (String(error?.message || "").includes("Provider is disabled")) {
+    return getText("authErrProviderDisabled");
+  }
+
+  const key = keyByCode[code];
+  if (key) return getText(key);
+  return fallbackText || getText("authActionFailed");
 }
 
 async function runAuthAction(action, fallbackErrorText) {
@@ -205,7 +560,8 @@ async function runAuthAction(action, fallbackErrorText) {
     return true;
   } catch (error) {
     console.error(error);
-    setAuthMessage(error?.message || fallbackErrorText || getText("authActionFailed"), true);
+    authRuntime.closeOnSuccess = false;
+    setAuthMessage(translateAuthError(error, fallbackErrorText), true);
     return false;
   } finally {
     setAuthBusy(false);
@@ -222,10 +578,15 @@ async function initAuth() {
   try {
     authRuntime.client = await createAuthClient(AUTH_CONFIG);
     authRuntime.enabled = true;
+    await authRuntime.client.completeProviderRedirect();
 
     authRuntime.client.onAuthStateChange((user) => {
       state.authUser = user || null;
       renderAuthState();
+      renderFinancePanel();
+      if (state.authUser && authRuntime.closeOnSuccess) {
+        closeAuthModal();
+      }
     });
   } catch (error) {
     console.error(error);
@@ -233,6 +594,7 @@ async function initAuth() {
   }
 
   renderAuthState();
+  renderFinancePanel();
 }
 
 function createSakuraPetal() {
@@ -282,6 +644,27 @@ function renderLanguageSwitcher() {
   });
 }
 
+function renderAuthLocaleSwitcher() {
+  if (!els.authLocaleSwitcher) return;
+  els.authLocaleSwitcher.innerHTML = "";
+
+  enabledLanguages.forEach((lang) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `tap-bounce auth-locale-btn${lang.code === state.locale ? " active" : ""}`;
+    button.textContent = lang.label;
+    button.addEventListener("click", async () => {
+      if (lang.code === state.locale) return;
+      state.locale = lang.code;
+      localStorage.setItem("preferred-locale", lang.code);
+      await reloadLocalizedContent();
+      await refreshAllViews();
+      openAuthModal();
+    });
+    els.authLocaleSwitcher.appendChild(button);
+  });
+}
+
 function applyI18n() {
   document.documentElement.lang = state.locale;
 
@@ -290,11 +673,19 @@ function applyI18n() {
     node.textContent = getText(key);
   });
 
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
+    const key = node.getAttribute("data-i18n-placeholder");
+    if (key && "placeholder" in node) {
+      node.placeholder = getText(key);
+    }
+  });
+
   els.globalSearchInput.placeholder = getText("searchAllPlaceholder");
   els.noteSearchInput.placeholder = getText("searchInNotePlaceholder");
   els.introText.textContent = getLocalizedValue(SITE_DATA.profile.intro);
   applyAuthI18n();
   renderAuthState();
+  renderFinancePanel();
 
   if (!state.activeNoteId) {
     els.noteTitle.textContent = getText("noteEmpty");
@@ -687,6 +1078,20 @@ async function renderBlog() {
     });
 }
 
+function switchPage(page) {
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-page") === page);
+  });
+
+  els.pages.forEach((section) => {
+    section.classList.toggle("active", section.id === `${page}-page`);
+  });
+
+  if (page === "finance") {
+    renderFinancePanel();
+  }
+}
+
 function bindEvents() {
   els.nav.addEventListener("click", (event) => {
     const target = event.target;
@@ -695,12 +1100,13 @@ function bindEvents() {
     const page = target.getAttribute("data-page");
     if (!page) return;
 
-    document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.remove("active"));
-    target.classList.add("active");
-
-    els.pages.forEach((section) => {
-      section.classList.toggle("active", section.id === `${page}-page`);
-    });
+    switchPage(page);
+    if (page === "finance") {
+      renderFinancePanel();
+      if (!state.authUser) {
+        openAuthModal();
+      }
+    }
   });
 
   els.globalSearchButton.addEventListener("click", () => {
@@ -737,17 +1143,7 @@ function bindEvents() {
 
   els.authCloseButton.addEventListener("click", closeAuthModal);
 
-  els.authModal.addEventListener("click", (event) => {
-    if (event.target === els.authModal) {
-      closeAuthModal();
-    }
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !els.authModal.hidden) {
-      closeAuthModal();
-    }
-  });
+  // Keep the modal open unless user explicitly clicks close button or login succeeds.
 
   els.authLoginButton.addEventListener("click", async () => {
     const email = (els.authEmail.value || "").trim();
@@ -757,11 +1153,12 @@ function bindEvents() {
       return;
     }
 
+    authRuntime.closeOnSuccess = true;
     const ok = await runAuthAction(
       () => authRuntime.client.login(email, password),
       getText("authActionFailed")
     );
-    if (ok) closeAuthModal();
+    if (!ok) authRuntime.closeOnSuccess = false;
   });
 
   els.authRegisterButton.addEventListener("click", async () => {
@@ -774,23 +1171,61 @@ function bindEvents() {
       return;
     }
     if (password !== confirmPassword) {
+      authRuntime.closeOnSuccess = false;
       setAuthMessage(getText("authPasswordMismatch"), true);
       return;
     }
 
+    authRuntime.closeOnSuccess = false;
     const ok = await runAuthAction(
       () => authRuntime.client.register(email, password),
       getText("authActionFailed")
     );
-    if (ok) closeAuthModal();
+    if (ok) {
+      setAuthMessage(getText("authVerifySent"));
+    }
+  });
+
+  els.authResetButton.addEventListener("click", async () => {
+    const email = (els.authEmail.value || "").trim();
+    if (!email) {
+      setAuthMessage(getText("authResetNeedEmail"), true);
+      return;
+    }
+
+    const ok = await runAuthAction(
+      () => authRuntime.client.sendResetPassword(email),
+      getText("authActionFailed")
+    );
+    if (ok) {
+      setAuthMessage(getText("authResetSent"));
+    }
+  });
+
+  els.authResendButton.addEventListener("click", async () => {
+    const email = (els.authEmail.value || "").trim();
+    const password = els.authPassword.value || "";
+    if (!email || !password) {
+      setAuthMessage(getText("authResendNeedCredentials"), true);
+      return;
+    }
+
+    const ok = await runAuthAction(
+      () => authRuntime.client.resendVerification(email, password),
+      getText("authActionFailed")
+    );
+    if (ok) {
+      setAuthMessage(getText("authVerifySent"));
+    }
   });
 
   els.authGoogleButton.addEventListener("click", async () => {
+    authRuntime.closeOnSuccess = true;
     const ok = await runAuthAction(
       () => authRuntime.client.loginWithProvider("google"),
       getText("authActionFailed")
     );
-    if (ok) closeAuthModal();
+    if (!ok) authRuntime.closeOnSuccess = false;
   });
 
   els.authGithubButton.addEventListener("click", async () => {
@@ -802,16 +1237,63 @@ function bindEvents() {
   });
 
   els.authAppleButton.addEventListener("click", async () => {
+    authRuntime.closeOnSuccess = true;
     const ok = await runAuthAction(
       () => authRuntime.client.loginWithProvider("apple"),
       getText("authActionFailed")
     );
-    if (ok) closeAuthModal();
+    if (!ok) authRuntime.closeOnSuccess = false;
   });
+
+  if (els.authShowPassword) {
+    els.authShowPassword.addEventListener("change", () => {
+      const show = Boolean(els.authShowPassword.checked);
+      els.authPassword.type = show ? "text" : "password";
+      els.authConfirmPassword.type = show ? "text" : "password";
+    });
+  }
 
   els.authLogoutButton.addEventListener("click", async () => {
     await runAuthAction(() => authRuntime.client.logout(), getText("authActionFailed"));
   });
+
+  if (els.financeLoginButton) {
+    els.financeLoginButton.addEventListener("click", () => {
+      openAuthModal();
+    });
+  }
+
+  if (els.financeTypeSelect) {
+    els.financeTypeSelect.addEventListener("change", () => {
+      renderFinanceInputs();
+      void runFinanceCalc();
+    });
+  }
+
+  if (els.financeCalcButton) {
+    els.financeCalcButton.addEventListener("click", () => {
+      void runFinanceCalc();
+    });
+  }
+
+  if (els.financePeriods) {
+    els.financePeriods.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLButtonElement)) return;
+      const action = String(target.dataset.finPageAction || "");
+      if (!action || state.financeTotalPages < 1) return;
+      if (action === "first") state.financePage = 1;
+      if (action === "prev") state.financePage = Math.max(1, state.financePage - 1);
+      if (action === "next") state.financePage = Math.min(state.financeTotalPages, state.financePage + 1);
+      if (action === "last") state.financePage = state.financeTotalPages;
+      if (action === "go") {
+        const input = document.querySelector("#finance-page-input");
+        const page = Number((input && "value" in input ? input.value : "") || 1);
+        state.financePage = Math.min(state.financeTotalPages, Math.max(1, Math.round(page)));
+      }
+      renderFinanceSchedulePage();
+    });
+  }
 }
 
 function initializeLocale() {
@@ -831,6 +1313,7 @@ function initializeLocale() {
 async function refreshAllViews() {
   applyI18n();
   renderLanguageSwitcher();
+  renderAuthLocaleSwitcher();
   renderNotesList();
   await renderActiveNote();
   await renderBlog();

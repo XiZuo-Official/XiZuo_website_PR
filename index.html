@@ -15,9 +15,9 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github.min.css"
     />
     <script>
-      window.__APP_VERSION = "20260215-1";
+      window.__APP_VERSION = "20260215-30";
     </script>
-    <link rel="stylesheet" href="/styles/main.css?v=20260215-1" />
+    <link rel="stylesheet" href="/styles/main.css?v=20260215-30" />
     <script>
       window.MathJax = {
         tex: {
@@ -55,6 +55,7 @@
         <button class="tap-bounce nav-btn active" data-page="home" data-i18n="navHome"></button>
         <button class="tap-bounce nav-btn" data-page="notes" data-i18n="navNotes"></button>
         <button class="tap-bounce nav-btn" data-page="blog" data-i18n="navBlog"></button>
+        <button class="tap-bounce nav-btn" data-page="finance" data-i18n="navFinance"></button>
       </nav>
 
       <main>
@@ -139,6 +140,37 @@
         <section id="blog-page" class="page">
           <div id="blog-list" class="blog-list"></div>
         </section>
+
+        <section id="finance-page" class="page">
+          <article class="card finance-card">
+            <h2 data-i18n="financeTitle"></h2>
+            <p class="small" data-i18n="financeSubtitle"></p>
+
+            <div id="finance-guest-gate" class="fortune-gate">
+              <p class="small" data-i18n="financeNeedLogin"></p>
+              <button id="finance-login-btn" class="tap-bounce" type="button" data-i18n="financeLoginBtn"></button>
+            </div>
+
+            <div id="finance-member-panel" class="finance-panel" hidden>
+              <div class="toolbar-row">
+                <select id="finance-type-select">
+                  <option value="compound" data-i18n="financeTypeCompound"></option>
+                  <option value="sip" data-i18n="financeTypeSip"></option>
+                  <option value="loan" data-i18n="financeTypeLoan"></option>
+                  <option value="fire" data-i18n="financeTypeFire"></option>
+                </select>
+                <button id="finance-calc-btn" class="tap-bounce" type="button" data-i18n="financeCalcBtn"></button>
+              </div>
+
+              <div id="finance-inputs" class="finance-inputs"></div>
+              <p id="finance-access-message" class="small profile-inline-message"></p>
+              <p id="finance-formula" class="small finance-formula"></p>
+              <div id="finance-result" class="finance-result"></div>
+              <div id="finance-periods" class="finance-periods"></div>
+            </div>
+          </article>
+        </section>
+
       </main>
       <footer class="site-footer">
         <p class="small" data-i18n="copyrightNotice"></p>
@@ -151,10 +183,19 @@
           <h3 id="auth-title" data-i18n="authDialogTitle"></h3>
           <button id="auth-close-btn" class="tap-bounce auth-close" type="button">×</button>
         </div>
+        <div id="auth-locale-switcher" class="auth-locale-switcher"></div>
         <div class="auth-form">
           <input id="auth-email" type="email" autocomplete="email" />
           <input id="auth-password" type="password" autocomplete="current-password" />
           <input id="auth-confirm-password" type="password" autocomplete="new-password" />
+        </div>
+        <label class="auth-show-password">
+          <input id="auth-show-password" type="checkbox" />
+          <span data-i18n="authShowPassword"></span>
+        </label>
+        <div class="auth-extra-actions">
+          <button id="auth-reset-btn" class="tap-bounce auth-link-btn" type="button"></button>
+          <button id="auth-resend-btn" class="tap-bounce auth-link-btn" type="button"></button>
         </div>
         <div class="auth-actions">
           <button id="auth-login-btn" class="tap-bounce" type="button"></button>
@@ -166,10 +207,11 @@
           <button id="auth-github-btn" class="tap-bounce" type="button"></button>
           <button id="auth-apple-btn" class="tap-bounce" type="button"></button>
         </div>
+        <p class="small auth-optional-hint" data-i18n="authOptionalHint"></p>
         <p id="auth-message" class="small auth-message"></p>
       </div>
     </div>
 
-    <script type="module" src="/scripts/app.js?v=20260215-1"></script>
+    <script type="module" src="/scripts/app.js?v=20260215-30"></script>
   </body>
 </html>
