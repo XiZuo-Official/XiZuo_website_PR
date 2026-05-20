@@ -10,6 +10,6 @@ export const AUTH_CONFIG = {
   providers: {
     google: true,
     github: false,
-    apple: true
+    apple: false
   }
 };

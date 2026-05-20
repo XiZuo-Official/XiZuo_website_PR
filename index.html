@@ -15,9 +15,9 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github.min.css"
     />
     <script>
-      window.__APP_VERSION = "20260215-1";
+      window.__APP_VERSION = "20260215-30";
     </script>
-    <link rel="stylesheet" href="/styles/main.css?v=20260215-1" />
+    <link rel="stylesheet" href="/styles/main.css?v=20260215-30" />
     <script>
       window.MathJax = {
         tex: {
@@ -55,6 +55,10 @@
         <button class="tap-bounce nav-btn active" data-page="home" data-i18n="navHome"></button>
         <button class="tap-bounce nav-btn" data-page="notes" data-i18n="navNotes"></button>
         <button class="tap-bounce nav-btn" data-page="blog" data-i18n="navBlog"></button>
+        <button class="tap-bounce nav-btn" data-page="fortune" data-i18n="navFortune"></button>
+        <button class="tap-bounce nav-btn" data-page="finance" data-i18n="navFinance"></button>
+        <button class="tap-bounce nav-btn nav-btn-shop" data-page="shop" data-i18n="navShop"></button>
+        <button class="tap-bounce nav-btn nav-btn-profile" data-page="profile" data-i18n="navProfile"></button>
       </nav>
 
       <main>
@@ -139,6 +143,173 @@
         <section id="blog-page" class="page">
           <div id="blog-list" class="blog-list"></div>
         </section>
+
+        <section id="fortune-page" class="page">
+          <article class="card fortune-card">
+            <h2 data-i18n="fortuneTitle"></h2>
+            <p class="small" data-i18n="fortuneSubtitle"></p>
+
+            <div id="fortune-guest-gate" class="fortune-gate">
+              <p class="small" data-i18n="fortuneNeedLogin"></p>
+              <button id="fortune-login-btn" class="tap-bounce" type="button" data-i18n="fortuneLoginBtn"></button>
+            </div>
+
+            <div id="fortune-member-panel" class="fortune-panel" hidden>
+              <div class="fortune-head">
+                <p id="fortune-date" class="small"></p>
+                <button id="fortune-draw-btn" class="tap-bounce" type="button" data-i18n="fortuneDrawBtn"></button>
+              </div>
+              <p id="fortune-draw-hint" class="small"></p>
+              <div id="fortune-result-body">
+                <h3 id="fortune-name"></h3>
+                <p id="fortune-overall"></p>
+                <div class="fortune-grid">
+                  <p><strong data-i18n="fortuneLove"></strong> <span id="fortune-love"></span></p>
+                  <p><strong data-i18n="fortuneCareer"></strong> <span id="fortune-career"></span></p>
+                  <p><strong data-i18n="fortuneWealth"></strong> <span id="fortune-wealth"></span></p>
+                  <p><strong data-i18n="fortuneHealth"></strong> <span id="fortune-health"></span></p>
+                  <p><strong data-i18n="fortuneLuckyColor"></strong> <span id="fortune-color"></span></p>
+                  <p><strong data-i18n="fortuneLuckyTime"></strong> <span id="fortune-time"></span></p>
+                </div>
+              </div>
+              <div class="fortune-history">
+                <h4 data-i18n="fortuneHistoryTitle"></h4>
+                <ul id="fortune-history-list" class="fortune-history-list"></ul>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section id="finance-page" class="page">
+          <article class="card finance-card">
+            <h2 data-i18n="financeTitle"></h2>
+            <p class="small" data-i18n="financeSubtitle"></p>
+
+            <div id="finance-guest-gate" class="fortune-gate">
+              <p class="small" data-i18n="financeNeedLogin"></p>
+              <button id="finance-login-btn" class="tap-bounce" type="button" data-i18n="financeLoginBtn"></button>
+            </div>
+
+            <div id="finance-nonvip-gate" class="fortune-gate" hidden>
+              <p class="small" data-i18n="financeNeedVip"></p>
+              <button id="finance-go-shop-btn" class="tap-bounce" type="button" data-i18n="financeGoShopBtn"></button>
+            </div>
+
+            <div id="finance-member-panel" class="finance-panel" hidden>
+              <div class="toolbar-row">
+                <select id="finance-type-select">
+                  <option value="compound" data-i18n="financeTypeCompound"></option>
+                  <option value="sip" data-i18n="financeTypeSip"></option>
+                  <option value="loan" data-i18n="financeTypeLoan"></option>
+                  <option value="fire" data-i18n="financeTypeFire"></option>
+                </select>
+                <button id="finance-calc-btn" class="tap-bounce" type="button" data-i18n="financeCalcBtn"></button>
+              </div>
+
+              <div id="finance-inputs" class="finance-inputs"></div>
+              <p id="finance-access-message" class="small profile-inline-message"></p>
+              <p id="finance-formula" class="small finance-formula"></p>
+              <div id="finance-result" class="finance-result"></div>
+              <div id="finance-periods" class="finance-periods"></div>
+            </div>
+          </article>
+        </section>
+
+        <section id="shop-page" class="page">
+          <article class="card shop-card">
+            <h2 data-i18n="shopTitle"></h2>
+            <p class="small" data-i18n="shopSubtitle"></p>
+
+            <div id="shop-guest-gate" class="fortune-gate">
+              <p class="small" data-i18n="shopNeedLogin"></p>
+              <button id="shop-login-btn" class="tap-bounce" type="button" data-i18n="shopLoginBtn"></button>
+            </div>
+
+            <div id="shop-member-panel" class="shop-panel" hidden>
+              <p><strong data-i18n="shopCoinsLabel"></strong> <span id="shop-coins"></span></p>
+              <p><strong data-i18n="profileRenameCardLabel"></strong> <span id="shop-rename-cards"></span></p>
+              <p><strong data-i18n="profileBeautyCardLabel"></strong> <span id="shop-beauty-cards"></span></p>
+              <div class="shop-actions">
+                <button id="shop-buy-rename-btn" class="tap-bounce" type="button" data-i18n="shopBuyRename"></button>
+                <button id="shop-buy-beauty-btn" class="tap-bounce" type="button" data-i18n="shopBuyBeauty"></button>
+                <button id="shop-buy-vip-day-btn" class="tap-bounce" type="button" data-i18n="shopBuyVipDay"></button>
+              </div>
+              <p id="shop-message" class="small profile-inline-message"></p>
+              <div class="shop-redeem">
+                <h3 data-i18n="shopGiftTitle"></h3>
+                <div class="toolbar-row">
+                  <input id="shop-redeem-input" type="text" data-i18n-placeholder="shopGiftPlaceholder" />
+                  <button id="shop-redeem-btn" class="tap-bounce" type="button" data-i18n="shopGiftRedeemBtn"></button>
+                </div>
+                <p id="shop-redeem-message" class="small profile-inline-message"></p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section id="profile-page" class="page">
+          <article class="card profile-center-card">
+            <div id="profile-guest-gate" class="fortune-gate">
+              <p class="small" data-i18n="profileNeedLogin"></p>
+              <button id="profile-login-btn" class="tap-bounce" type="button" data-i18n="profileLoginBtn"></button>
+            </div>
+
+            <div id="profile-member-panel" class="profile-panel" hidden>
+              <div class="profile-summary-grid">
+                <section class="profile-block">
+                  <h3 data-i18n="profileBasicTitle"></h3>
+                  <img id="profile-avatar" class="profile-avatar" alt="profile avatar" />
+                  <p><strong data-i18n="profileNicknameLabel"></strong> <span id="profile-nickname"></span></p>
+                  <p><strong data-i18n="profileUidLabel"></strong> <span id="profile-uid"></span></p>
+                  <p><strong data-i18n="profileEmailLabel"></strong> <span id="profile-email"></span></p>
+                  <p><strong data-i18n="profileCoinsLabel"></strong> <span id="profile-coins"></span></p>
+                  <p><strong data-i18n="profileTitleLabel"></strong> <span id="profile-rank"></span></p>
+                  <p><strong data-i18n="profileExpLabel"></strong> <span id="profile-exp"></span></p>
+                  <div class="exp-bar">
+                    <div id="profile-exp-fill" class="exp-bar-fill"></div>
+                  </div>
+                  <p id="profile-exp-progress" class="small"></p>
+                  <h3 class="profile-edit-title" data-i18n="profileEditTitle"></h3>
+                  <p><strong data-i18n="profileRenameCardLabel"></strong> <span id="profile-rename-cards"></span></p>
+                  <div class="toolbar-row">
+                    <input id="profile-nickname-input" type="text" data-i18n-placeholder="profileNicknamePlaceholder" />
+                    <button id="profile-nickname-btn" class="tap-bounce" type="button" data-i18n="profileUseRenameCardBtn"></button>
+                  </div>
+                  <p id="profile-nickname-message" class="small profile-inline-message"></p>
+
+                  <p><strong data-i18n="profileBeautyCardLabel"></strong> <span id="profile-beauty-cards"></span></p>
+                  <div class="toolbar-row">
+                    <input id="profile-avatar-file" type="file" accept="image/*" />
+                    <button id="profile-avatar-file-btn" class="tap-bounce" type="button" data-i18n="profileUseBeautyCardLocalBtn"></button>
+                  </div>
+                  <p id="profile-avatar-message" class="small profile-inline-message"></p>
+                </section>
+
+                <div class="profile-right-stack">
+                  <section class="profile-block">
+                    <h3 data-i18n="profileTitleOverviewTitle"></h3>
+                    <ul id="profile-title-list" class="profile-title-list"></ul>
+                  </section>
+
+                  <section class="profile-block profile-checkin-block">
+                    <h3 data-i18n="profileCheckinTitle"></h3>
+                    <div class="profile-checkin-row">
+                      <p id="profile-checkin-status" class="small"></p>
+                      <button id="profile-checkin-btn" class="tap-bounce profile-checkin-btn" type="button" data-i18n="profileCheckinBtn"></button>
+                    </div>
+                    <div id="profile-checkin-fx" class="profile-checkin-fx" hidden></div>
+                  </section>
+
+                  <section class="profile-block">
+                    <h3 data-i18n="profileVipTitle"></h3>
+                    <p><strong data-i18n="profileVipStatusLabel"></strong> <span id="profile-vip-status"></span></p>
+                    <p><strong data-i18n="profileVipExpireLabel"></strong> <span id="profile-vip-expire"></span></p>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
       </main>
       <footer class="site-footer">
         <p class="small" data-i18n="copyrightNotice"></p>
@@ -151,10 +322,19 @@
           <h3 id="auth-title" data-i18n="authDialogTitle"></h3>
           <button id="auth-close-btn" class="tap-bounce auth-close" type="button">×</button>
         </div>
+        <div id="auth-locale-switcher" class="auth-locale-switcher"></div>
         <div class="auth-form">
           <input id="auth-email" type="email" autocomplete="email" />
           <input id="auth-password" type="password" autocomplete="current-password" />
           <input id="auth-confirm-password" type="password" autocomplete="new-password" />
+        </div>
+        <label class="auth-show-password">
+          <input id="auth-show-password" type="checkbox" />
+          <span data-i18n="authShowPassword"></span>
+        </label>
+        <div class="auth-extra-actions">
+          <button id="auth-reset-btn" class="tap-bounce auth-link-btn" type="button"></button>
+          <button id="auth-resend-btn" class="tap-bounce auth-link-btn" type="button"></button>
         </div>
         <div class="auth-actions">
           <button id="auth-login-btn" class="tap-bounce" type="button"></button>
@@ -166,10 +346,11 @@
           <button id="auth-github-btn" class="tap-bounce" type="button"></button>
           <button id="auth-apple-btn" class="tap-bounce" type="button"></button>
         </div>
+        <p class="small auth-optional-hint" data-i18n="authOptionalHint"></p>
         <p id="auth-message" class="small auth-message"></p>
       </div>
     </div>
 
-    <script type="module" src="/scripts/app.js?v=20260215-1"></script>
+    <script type="module" src="/scripts/app.js?v=20260215-30"></script>
   </body>
 </html>

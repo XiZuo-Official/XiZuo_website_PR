@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "python3 -m http.server 8080",
-    "check": "node --check scripts/app.js && node --check scripts/markdown.js && node --check scripts/auth-client.js && node --check config/i18n.js && node --check config/auth.js && node --check config/languages.js && node --check config/site-data.js && node --check data/notes.js && node --check data/blog-posts.js"
+    "check": "node --check scripts/app.js && node --check scripts/markdown.js && node --check scripts/auth-client.js && node --check scripts/firestore-client.js && node --check config/i18n.js && node --check config/auth.js && node --check config/languages.js && node --check config/site-data.js && node --check data/notes.js && node --check data/blog-posts.js && node --check data/fortunes.js"
   },
   "repository": {
     "type": "git",
